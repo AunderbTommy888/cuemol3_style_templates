@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  NS: figure styles modelled on published CueMol figures (papers: ../REFERENCES.md). Two looks:
+
+    pastel  Siwi-piRNA (Cell 2016): pale domain colours, thin black outline on everything;
+            in close-ups only the sticks are outlined and the cartoon is faded.
+    vivid   Cas7-11 (Cell 2022), Bxb1 (Mol Cell 2026), IS621 (Nature 2026): saturated
+            colours, no outline, depth from shading; also as surfaces, and with filled
+            base plates (IS621).
+
+  Colours are the flat fills of the papers' own domain labels.
+  Scene settings (background, AO, anti-aliasing) cannot live in a style: see ns_scene.txt.
+-->
+<styles id="ns">
+
+  <!-- ===== Shapes ===== -->
+
+  <!-- Ribbon helices, straightened flat strands with square tails, round coil through the CAs -->
+  <style id="NsCartoon" type="renderer" desc="NS" axialdetail="12" smoothcolor="false"
+    helix_ribbon="true" helix_smooth="1" sheet_smooth="3" coil_smooth="-4">
+    <ribhelix type="rectangle" tuber="5.5" width="0.2"/>
+    <ribhelix_head type="smooth"/>
+    <ribhelix_tail type="smooth"/>
+    <sheet type="rectangle" tuber="6.5" width="0.2"/>
+    <sheethead type="arrow"/>
+    <coil type="elliptical" width="0.3" tuber="1"/>
+  </style>
+
+  <!-- The same with a thinner coil, for large complexes -->
+  <style id="NsThinCartoon" type="renderer" desc="NS thin coil" axialdetail="12" smoothcolor="false"
+    helix_ribbon="true" helix_smooth="1" sheet_smooth="3" coil_smooth="-4">
+    <ribhelix type="rectangle" tuber="6" width="0.2"/>
+    <ribhelix_head type="smooth"/>
+    <ribhelix_tail type="smooth"/>
+    <sheet type="rectangle" tuber="6.5" width="0.2"/>
+    <sheethead type="arrow"/>
+    <coil type="elliptical" width="0.25" tuber="1"/>
+  </style>
+
+  <!-- Nucleic acid: round backbone with one rod per base (pair) -->
+  <style id="NsLadderNucl" type="renderer" desc="NS ladder" axialdetail="12" defaultcolor="$molcol"
+    base_type="basepair" base_size="0.4" base_thick="0.4" base_detail="8" show_basepair="true">
+    <section type="elliptical" width="0.6" tuber="1"/>
+  </style>
+
+  <!-- Nucleic acid: thick backbone with filled base plates (IS621) -->
+  <style id="NsPlateNucl" type="renderer" desc="NS base plate" axialdetail="12" defaultcolor="$molcol"
+    base_type="detail2" base_size="0.12" base_thick="0.25" base_detail="8">
+    <section type="elliptical" width="0.8" tuber="1"/>
+  </style>
+
+  <!-- Sticks with filled rings -->
+  <style id="NsBallStick" type="renderer" desc="NS stick"
+    bondw="0.22" sphr="0.22" detail="12" ring="true" thickness="0.1" ringcolor="$molcol"/>
+
+  <!-- Ions and waters as small balls among sticks -->
+  <style id="NsSmallCPK" type="renderer" desc="NS small ball" detail="12"
+    vdwr_H="0.3" vdwr_C="0.5" vdwr_N="0.5" vdwr_O="0.4" vdwr_S="0.5" vdwr_P="0.5" vdwr_X="0.6"/>
+
+  <!-- Disordered loop as a row of dots. Set the renderer's "target" to the cartoon's name. -->
+  <style id="NsDisorder" type="renderer" desc="NS dots" detail="10" width="0.35" dotsep="1.3"/>
+
+  <!-- Dashed lines: hydrogen bonds (cyan in pastel, green in vivid) and metal coordination (grey) -->
+  <style id="NsCyanAtomIntr" type="renderer" desc="NS H-bond (cyan)" color="#1ED2DC"
+    mode="fancy" showlabel="false" width="0.07" stipple0="0.25" stipple1="0.3" detail="10"/>
+  <style id="NsGreenAtomIntr" type="renderer" desc="NS H-bond (green)" color="#29E229"
+    mode="fancy" showlabel="false" width="0.07" stipple0="0.25" stipple1="0.3" detail="10"/>
+  <style id="NsGreyAtomIntr" type="renderer" desc="NS metal coordination" color="#808080"
+    mode="fancy" showlabel="false" width="0.07" stipple0="0.25" stipple1="0.3" detail="10"/>
+
+  <!-- ===== Edges =====  (eglinew is in angstroms, so a close-up needs a thinner line) -->
+
+  <style id="EgLineNs" type="renderer" desc="Edge line (NS overall)"
+    egtype="edges" eglinew="0.1" egcolor="#000000"/>
+  <style id="EgLineNsSite" type="renderer" desc="Edge line (NS close-up)"
+    egtype="edges" eglinew="0.04" egcolor="#000000"/>
+
+  <!-- ===== Palettes =====  Paint coloring menu; add_paint also takes the names (nspastel_1 ...) -->
+
+  <palette_label id="nspastel" value="NS pastel"/>
+  <color id="nspastel_1" value="#B1FD8B"/>
+  <palette_color_label id="nspastel_1" value="Green"/>
+  <color id="nspastel_2" value="#FFD191"/>
+  <palette_color_label id="nspastel_2" value="Orange"/>
+  <color id="nspastel_3" value="#F6ACFF"/>
+  <palette_color_label id="nspastel_3" value="Pink"/>
+  <color id="nspastel_4" value="#99BCFF"/>
+  <palette_color_label id="nspastel_4" value="Blue"/>
+  <color id="nspastel_5" value="#53FFFF"/>
+  <palette_color_label id="nspastel_5" value="Cyan"/>
+  <color id="nspastel_6" value="#F5F5F5"/>
+  <palette_color_label id="nspastel_6" value="White"/>
+  <color id="nspastel_7" value="#797979"/>
+  <palette_color_label id="nspastel_7" value="Grey"/>
+  <color id="nspastel_8" value="#FF5653"/>
+  <palette_color_label id="nspastel_8" value="Red (RNA)"/>
+
+  <!-- Bxb1 / IS621 -->
+  <palette_label id="nsvivid" value="NS vivid"/>
+  <color id="nsvivid_1" value="#4DC3FF"/>
+  <palette_color_label id="nsvivid_1" value="Sky blue"/>
+  <color id="nsvivid_2" value="#FFFF33"/>
+  <palette_color_label id="nsvivid_2" value="Yellow"/>
+  <color id="nsvivid_3" value="#FFBB33"/>
+  <palette_color_label id="nsvivid_3" value="Orange"/>
+  <color id="nsvivid_4" value="#E14DFF"/>
+  <palette_color_label id="nsvivid_4" value="Magenta"/>
+  <color id="nsvivid_5" value="#4D6BFF"/>
+  <palette_color_label id="nsvivid_5" value="Blue"/>
+  <color id="nsvivid_6" value="#FF4D4D"/>
+  <palette_color_label id="nsvivid_6" value="Red"/>
+  <color id="nsvivid_7" value="#29CC29"/>
+  <palette_color_label id="nsvivid_7" value="Green"/>
+  <color id="nsvivid_8" value="#E5E5E5"/>
+  <palette_color_label id="nsvivid_8" value="Light grey"/>
+
+  <!-- Cas7-11 -->
+  <palette_label id="nscas" value="NS Cas7-11"/>
+  <color id="nscas_1" value="#65E5FE"/>
+  <palette_color_label id="nscas_1" value="Cyan"/>
+  <color id="nscas_2" value="#FFFB4E"/>
+  <palette_color_label id="nscas_2" value="Yellow"/>
+  <color id="nscas_3" value="#4DFD6B"/>
+  <palette_color_label id="nscas_3" value="Green"/>
+  <color id="nscas_4" value="#FE80E9"/>
+  <palette_color_label id="nscas_4" value="Pink"/>
+  <color id="nscas_5" value="#9480FE"/>
+  <palette_color_label id="nscas_5" value="Violet"/>
+  <color id="nscas_6" value="#F2D9A9"/>
+  <palette_color_label id="nscas_6" value="Tan"/>
+  <color id="nscas_7" value="#BFBFBF"/>
+  <palette_color_label id="nscas_7" value="Light grey"/>
+  <color id="nscas_8" value="#5E5E5E"/>
+  <palette_color_label id="nscas_8" value="Dark grey"/>
+  <color id="nscas_9" value="#FE4D4D"/>
+  <palette_color_label id="nscas_9" value="Red (crRNA)"/>
+  <color id="nscas_10" value="#4D6BFE"/>
+  <palette_color_label id="nscas_10" value="Blue (target RNA)"/>
+
+  <!-- ===== Presets =====  (renderer groups: New Renderer / File Open, "Presets")
+       Carbons, cartoons and bases follow the molecule's own colouring ($molcol):
+       paint the object, and every renderer of the preset follows.
+       Organic ligand = ligand residues that have carbon; the rest are ions. -->
+
+  <style id="NsPastelRendPreset" type="MolCoord-rendpreset" desc="NS pastel: overall">
+    <renderer type="cartoon" sel="protein" style="NsCartoon,DefaultHSCPaint,EgLineNs"/>
+    <renderer type="nucl" sel="nucleic" style="NsLadderNucl,EgLineNs"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="NsBallStick,DefaultCPKColoring,EgLineNs"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="DefaultCPK,DefaultCPKColoring,EgLineNs"/>
+  </style>
+
+  <!-- Sticks: ligands, nucleic acids, and the side chains within 4 A of a ligand or ion -->
+  <style id="NsPastelSiteRendPreset" type="MolCoord-rendpreset" desc="NS pastel: close-up">
+    <renderer type="cartoon" sel="protein" style="NsCartoon,DefaultHSCPaint" alpha="0.6"/>
+    <renderer type="ballstick" style="NsBallStick,DefaultCPKColoring,EgLineNsSite"
+      sel="((ligand&amp;(byres (ligand&amp;elem C)))|nucleic|(protein&amp;(byres (ligand around 4))&amp;!(name C,O|(name N&amp;!resn PRO))))&amp;!elem H"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="NsSmallCPK,DefaultCPKColoring,EgLineNsSite"/>
+  </style>
+
+  <style id="NsVividRendPreset" type="MolCoord-rendpreset" desc="NS vivid: overall">
+    <renderer type="cartoon" sel="protein" style="NsThinCartoon,DefaultHSCPaint"/>
+    <renderer type="nucl" sel="nucleic" style="NsLadderNucl"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="NsBallStick,DefaultCPKColoring"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="DefaultCPK,DefaultCPKColoring"/>
+  </style>
+
+  <style id="NsVividPlateRendPreset" type="MolCoord-rendpreset" desc="NS vivid: overall, base plates">
+    <renderer type="cartoon" sel="protein" style="NsThinCartoon,DefaultHSCPaint"/>
+    <renderer type="nucl" sel="nucleic" style="NsPlateNucl"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="NsBallStick,DefaultCPKColoring"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="DefaultCPK,DefaultCPKColoring"/>
+  </style>
+
+  <style id="NsVividSiteRendPreset" type="MolCoord-rendpreset" desc="NS vivid: close-up">
+    <renderer type="cartoon" sel="protein" style="NsThinCartoon,DefaultHSCPaint" alpha="0.5"/>
+    <renderer type="ballstick" style="NsBallStick,DefaultCPKColoring"
+      sel="((ligand&amp;(byres (ligand&amp;elem C)))|nucleic|(protein&amp;(byres (ligand around 4))&amp;!(name C,O|(name N&amp;!resn PRO))))&amp;!elem H"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="NsSmallCPK,DefaultCPKColoring"/>
+  </style>
+
+  <!-- Protein surface, nucleic acids and ligands drawn as in the overall view -->
+  <style id="NsVividSurfRendPreset" type="MolCoord-rendpreset" desc="NS vivid: surface">
+    <renderer type="dsurface" sel="protein" style="DefaultHSCPaint"/>
+    <renderer type="nucl" sel="nucleic" style="NsLadderNucl"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="NsBallStick,DefaultCPKColoring"/>
+  </style>
+
+</styles>

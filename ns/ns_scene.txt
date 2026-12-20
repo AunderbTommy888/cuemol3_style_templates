@@ -1,0 +1,7 @@
+# Scene settings of the NS figures (a style cannot hold these).
+# In the CueMol console:  run /path/to/cuemol3_style_templates/ns/ns_scene.txt
+set bgcolor, white
+set aoEnabled, true
+set lightBrightness, 1.1
+set aa_method, fxaa
+set aaJitterLevel, 3

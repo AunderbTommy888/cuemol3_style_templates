@@ -1,0 +1,6 @@
+# Papers, comparisons that contain other people's figures, and private material: not for publication
+*.pdf
+local/
+
+__pycache__/
+*_fig/

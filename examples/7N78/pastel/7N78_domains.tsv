@@ -1,0 +1,11 @@
+# chain	ranges	name	color   (edit, then: autocolor.py MODEL --domains THIS_FILE)
+A	34:185	unclassified	nspastel_4
+A	186:217,286:409	Calcium-transporting ATPase, cytoplasmic transduction domain A	nspastel_2
+A	218:285	unclassified	nspastel_6
+A	416:482,916:1148	Calcium-transporting ATPase, transmembrane domain	nspastel_1
+A	483:516,723:915,1149:1168	HAD superfamily/HAD-like	nspastel_3
+A	517:722	Calcium-transporting ATPase, cytoplasmic domain N	nspastel_5
+-	resn SPM	SPM	nspastel_8
+-	resn Y01	Y01	#BFBFBF
+-	resn PC1	PC1	#BFBFBF
+-	resn LMT	LMT	#BFBFBF

@@ -1,0 +1,6 @@
+# chain	ranges	name	color   (edit, then: autocolor.py MODEL --domains THIS_FILE)
+A	34:92,100:110,157:409,416:581,587:594,614:791,814:1168	chain A	#FFC29C>#FF9CA3>#9494C4>#5064AC
+-	resn SPM	SPM	bkpastel_7
+-	resn Y01	Y01	#BFBFBF
+-	resn PC1	PC1	#BFBFBF
+-	resn LMT	LMT	#BFBFBF

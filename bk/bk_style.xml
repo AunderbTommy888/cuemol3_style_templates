@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  BK: flat matte pastel, thin dark grey outline, no shadows. Colour values and ribbon proportions
+  follow a PyMOL preset; that and the papers behind it are listed in ../REFERENCES.md.
+
+  The N to C gradient depends on the chain length, so it cannot live in a style:
+  autocolor.py with the option "by gradient" makes it.
+  Scene settings (background, AO off, anti-aliasing): see bk_scene.txt.
+-->
+<styles id="bk">
+
+  <!-- Flat and matte. CueMol adds 0.2 to the ambient and the light meets a face turned to the viewer at
+       0.73, so such a face gets 0.6 + 0.2 + 0.73 * 0.32 = 1.03: about the plain palette colour. -->
+  <material id="bk_paper">
+    <def ambient="0.6" diffuse="0.32" specular="0.0" shininess="1.0"/>
+  </material>
+
+  <!-- ===== Shapes ===== -->
+
+  <!-- Ribbon helices, straightened flat strands with arrowheads, round coil; colours blend along the chain -->
+  <style id="BkCartoon" type="renderer" desc="BK" axialdetail="12" smoothcolor="true" material="bk_paper"
+    helix_ribbon="true" helix_smooth="1" sheet_smooth="3" coil_smooth="-4">
+    <ribhelix type="rectangle" tuber="7" width="0.2"/>
+    <ribhelix_head type="smooth"/>
+    <ribhelix_tail type="smooth"/>
+    <sheet type="rectangle" tuber="6" width="0.2"/>
+    <sheethead type="arrow"/>
+    <coil type="elliptical" width="0.24" tuber="1"/>
+  </style>
+
+  <!-- Nucleic acid: round backbone with one rod per base (pair) -->
+  <style id="BkNucl" type="renderer" desc="BK" axialdetail="12" defaultcolor="$molcol" material="bk_paper"
+    base_type="basepair" base_size="0.4" base_thick="0.4" base_detail="8" show_basepair="true">
+    <section type="elliptical" width="0.6" tuber="1"/>
+  </style>
+
+  <!-- Plain sticks: no balls, no filled rings -->
+  <style id="BkBallStick" type="renderer" desc="BK stick" bondw="0.22" sphr="0.22" detail="16" ring="false"
+    material="bk_paper"/>
+
+  <!-- Metal ions as middle-sized balls -->
+  <style id="BkCPK" type="renderer" desc="BK ion" detail="16" material="bk_paper"
+    vdwr_N="0.8" vdwr_O="0.5" vdwr_S="0.9" vdwr_P="0.9" vdwr_X="0.95"/>
+
+  <style id="BkDSurface" type="renderer" desc="BK" material="bk_paper"/>
+
+  <!-- Disordered loop as a row of dots. Set the renderer's "target" to the cartoon's name. -->
+  <style id="BkDisorder" type="renderer" desc="BK dots" detail="10" width="0.3" dotsep="1.3" material="bk_paper"/>
+
+  <!-- Dashed line: hydrogen bonds -->
+  <style id="BkAtomIntr" type="renderer" desc="BK H-bond" color="#7A828E" material="bk_paper"
+    mode="fancy" showlabel="false" width="0.07" stipple0="0.35" stipple1="0.35" detail="10"/>
+
+  <!-- ===== Edges =====  (eglinew is in angstroms, so a close-up needs a thinner line) -->
+
+  <style id="EgLineBk" type="renderer" desc="Edge line (BK overall)"
+    egtype="edges" eglinew="0.08" egcolor="#4D4D4D"/>
+  <style id="EgLineBkSite" type="renderer" desc="Edge line (BK close-up)"
+    egtype="edges" eglinew="0.025" egcolor="#4D4D4D"/>
+
+  <!-- ===== Colouring of sticks and ions ===== -->
+
+  <!-- Carbons follow the molecule ($molcol) -->
+  <style id="BkCPKColoring" type="renderer" desc="BK, molecule's carbon">
+    <coloring type="CPKColoring" col_C="$molcol" col_N="#3333FF" col_O="#FF4D4D" col_S="#E6C640" col_P="#FF8000"/>
+  </style>
+  <!-- Ligand: charcoal carbons -->
+  <style id="BkLigandCPKColoring" type="renderer" desc="BK ligand (charcoal)">
+    <coloring type="CPKColoring" col_C="#48484C" col_N="#3333FF" col_O="#FF4D4D" col_S="#E6C640" col_P="#FF8000"/>
+  </style>
+  <!-- Ligand among a pastel cartoon, or a motif: teal carbons -->
+  <style id="BkTealCPKColoring" type="renderer" desc="BK motif (teal)">
+    <coloring type="CPKColoring" col_C="#4CB8AC" col_N="#3333FF" col_O="#FF4D4D" col_S="#E6C640" col_P="#FF8000"/>
+  </style>
+  <!-- Close-up: charcoal ligand; side chains teal on a slate CA and CB -->
+  <style id="BkSiteHSCPaint" type="renderer" desc="BK close-up (charcoal ligand, teal side chains)">
+    <coloring type="PaintColoring">
+      <paint sel="elem N" color="#3333FF"/>
+      <paint sel="elem O" color="#FF4D4D"/>
+      <paint sel="elem S" color="#E6C640"/>
+      <paint sel="elem P" color="#FF8000"/>
+      <paint sel="elem F,Cl,Br,I" color="#33CC33"/>
+      <paint sel="ligand" color="#48484C"/>
+      <paint sel="name CA,CB,C" color="#7A828E"/>
+      <paint sel="*" color="#4CB8AC"/>
+    </coloring>
+  </style>
+  <style id="BkIonHSCPaint" type="renderer" desc="BK ion">
+    <coloring type="PaintColoring">
+      <paint sel="resn MG" color="#587038"/>
+      <paint sel="elem O" color="#FF4D4D"/>
+      <paint sel="elem N" color="#3333FF"/>
+      <paint sel="elem S" color="#E6C640"/>
+      <paint sel="elem P" color="#FF8000"/>
+      <paint sel="elem F,Cl,Br,I" color="#33CC33"/>
+      <paint sel="*" color="#A85838"/>
+    </coloring>
+  </style>
+
+  <!-- ===== Palettes =====  Paint coloring menu; add_paint also takes the names (bkpastel_1 ...)
+       CueMol's tone curve darkens bright channels, which turns peach and sand greenish. The bright colours
+       are therefore set so that they come out of BkCartoon in the hue of the original value, which
+       README.md lists. -->
+
+  <palette_label id="bkpastel" value="BK pastel"/>
+  <color id="bkpastel_1" value="#9494C4"/>
+  <palette_color_label id="bkpastel_1" value="Lavender (binder)"/>
+  <color id="bkpastel_2" value="#FFC29C"/>
+  <palette_color_label id="bkpastel_2" value="Peach"/>
+  <color id="bkpastel_3" value="#FF9CA3"/>
+  <palette_color_label id="bkpastel_3" value="Rose"/>
+  <color id="bkpastel_4" value="#A3B6E6"/>
+  <palette_color_label id="bkpastel_4" value="Ice blue"/>
+  <color id="bkpastel_5" value="#6C88C4"/>
+  <palette_color_label id="bkpastel_5" value="Slate blue"/>
+  <color id="bkpastel_6" value="#5064AC"/>
+  <palette_color_label id="bkpastel_6" value="Deep blue"/>
+  <color id="bkpastel_7" value="#4CB8AC"/>
+  <palette_color_label id="bkpastel_7" value="Teal (motif)"/>
+  <color id="bkpastel_8" value="#FFCC98"/>
+  <palette_color_label id="bkpastel_8" value="Sand (target)"/>
+  <color id="bkpastel_9" value="#FF8226"/>
+  <palette_color_label id="bkpastel_9" value="Orange (hotspot)"/>
+  <color id="bkpastel_10" value="#F6B655"/>
+  <palette_color_label id="bkpastel_10" value="Gold"/>
+  <color id="bkpastel_11" value="#C8C8CD"/>
+  <palette_color_label id="bkpastel_11" value="Grey (reference)"/>
+  <color id="bkpastel_12" value="#F1F1FC"/>
+  <palette_color_label id="bkpastel_12" value="Pale grey"/>
+  <color id="bkpastel_13" value="#48484C"/>
+  <palette_color_label id="bkpastel_13" value="Charcoal (ligand)"/>
+
+  <palette_label id="bkpaper" value="BK paper"/>
+  <color id="bkpaper_1" value="#FFB2A0"/>
+  <palette_color_label id="bkpaper_1" value="Melon (scaffold)"/>
+  <color id="bkpaper_2" value="#4FB9AF"/>
+  <palette_color_label id="bkpaper_2" value="Teal (highlight)"/>
+  <color id="bkpaper_3" value="#9596C6"/>
+  <palette_color_label id="bkpaper_3" value="Light blue"/>
+  <color id="bkpaper_4" value="#6686C5"/>
+  <palette_color_label id="bkpaper_4" value="Blue"/>
+  <color id="bkpaper_5" value="#4B5FAA"/>
+  <palette_color_label id="bkpaper_5" value="Dark blue"/>
+  <color id="bkpaper_6" value="#EEB3CA"/>
+  <palette_color_label id="bkpaper_6" value="Light purple"/>
+  <color id="bkpaper_7" value="#D59AB5"/>
+  <palette_color_label id="bkpaper_7" value="Purple"/>
+  <color id="bkpaper_8" value="#AF698C"/>
+  <palette_color_label id="bkpaper_8" value="Dark purple"/>
+  <color id="bkpaper_9" value="#E2EBFF"/>
+  <palette_color_label id="bkpaper_9" value="Pale blue"/>
+  <color id="bkpaper_10" value="#FFE2F0"/>
+  <palette_color_label id="bkpaper_10" value="Pale purple"/>
+
+  <!-- ===== Presets =====  (renderer groups: New Renderer / File Open, "Presets")
+       Cartoons, surfaces and bases follow the molecule's own colouring: paint the object.
+       Ligands, catalytic side chains and ions keep the colours above. -->
+
+  <style id="BkRendPreset" type="MolCoord-rendpreset" desc="BK: overall">
+    <renderer type="cartoon" sel="protein" style="BkCartoon,DefaultHSCPaint,EgLineBk"/>
+    <renderer type="nucl" sel="nucleic" style="BkNucl,EgLineBk"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="BkCPK,BkIonHSCPaint,EgLineBk"/>
+  </style>
+
+  <!-- Faded cartoon; charcoal ligand; side chains within 4 A of a ligand or ion in teal -->
+  <style id="BkSiteRendPreset" type="MolCoord-rendpreset" desc="BK: close-up">
+    <renderer type="cartoon" sel="protein" style="BkCartoon,DefaultHSCPaint" alpha="0.35"/>
+    <renderer type="nucl" sel="nucleic" style="BkNucl" alpha="0.35"/>
+    <renderer type="ballstick" style="BkBallStick,BkSiteHSCPaint,EgLineBkSite"
+      sel="((ligand&amp;(byres (ligand&amp;elem C)))|(protein&amp;(byres (ligand around 4))&amp;!(name C,O|(name N&amp;!resn PRO))))&amp;!elem H"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="BkCPK,BkIonHSCPaint,EgLineBkSite"/>
+  </style>
+
+  <!-- Protein as a surface. For a binder design set the surface's selection to the target and the cartoon's to the binder. -->
+  <style id="BkSurfRendPreset" type="MolCoord-rendpreset" desc="BK: surface">
+    <renderer type="dsurface" sel="protein" style="BkDSurface,DefaultHSCPaint,EgLineBk"/>
+    <renderer type="cartoon" sel="none" style="BkCartoon,DefaultHSCPaint,EgLineBk"/>
+    <renderer type="nucl" sel="nucleic" style="BkNucl,EgLineBk"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
+  </style>
+
+</styles>
