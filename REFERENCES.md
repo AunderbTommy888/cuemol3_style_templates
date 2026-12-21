@@ -57,6 +57,7 @@ PDB の構造データは [CC0 1.0](https://www.rcsb.org/pages/policies)。視�
 | [1RX2](https://www.rcsb.org/structure/1RX2)、[6WVS](https://www.rcsb.org/structure/6WVS)、[7UHB](https://www.rcsb.org/structure/7UHB)、[5AN7](https://www.rcsb.org/structure/5AN7) | `bk/preview/` |
 | [1XIO](https://www.rcsb.org/structure/1XIO) | `he/preview/`（参考にした論文にない微生物型ロドプシンを選んだ） |
 | [2RH1](https://www.rcsb.org/structure/2RH1) | `he/preview/pocket_site_2RH1.png`（参考にした論文にない GPCR を選んだ） |
+| [8Y6W](https://www.rcsb.org/structure/8Y6W)、[8Y6Y](https://www.rcsb.org/structure/8Y6Y) | `he/preview/*_8Y6W.png`、`*_8Y6Y.png`（Kugawa 2025 の構造。視点は `autofigure.py` が自動で決めたもので、論文の図の構図は再現していない。ドメイン名は表を手で短くしたもの） |
 | [1VFP](https://www.rcsb.org/structure/1VFP) | `at/preview/`（2 分子のうち A 鎖だけ。`condensed_*` は `membrane.py` で POPC 膜を足したもの。ドメイン名は表を手で短くしたもの） |
 
 脂質のひな型 `lipids/POV.pdb` は、wwPDB の化合物辞書（Chemical Component Dictionary、[CC0](https://www.wwpdb.org/about/usage-policies)）にある POPC（`POV`）の理想座標から、
@@ -67,11 +68,12 @@ EMDB のマップデータも [CC0](https://www.ebi.ac.uk/emdb/documentation/pol
 | EMDB ID | 使った所 |
 |---|---|
 | [EMD-24223](https://www.ebi.ac.uk/emdb/EMD-24223)（7N78 のマップ） | `examples/7N78/at/` の `map.png`、`site.png`、`examples/7N78/he/` の `map.png`、`site_map.png` とその qsc |
+| [EMD-39003](https://www.ebi.ac.uk/emdb/EMD-39003)（8Y6W のマップ） | `he/preview/map_8Y6W.png`、`site_map_8Y6W.png` |
 
 ## GPCR の残基番号
 
 `autofigure.py` が実行時に [GPCRdb](https://gpcrdb.org/)（Pándy-Szekeres, G. et al. *Nucleic Acids Res.* 51, D395–D402 (2023)）に
-PDB ID を送り、Ballesteros–Weinstein 番号を得る。データはリポジトリに入れない（`he/preview/pocket_site_2RH1.png` のラベルに番号が出る）。
+PDB ID を送り、Ballesteros–Weinstein 番号を得る。データはリポジトリに入れない（`he/preview/pocket_site_2RH1.png`、`pocket_site_8Y6W.png`、`pocket_site_8Y6Y.png` のラベルに番号が出る）。
 
 ## ドメインのデータベース
 
