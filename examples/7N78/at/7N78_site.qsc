@@ -39,6 +39,15 @@
     
     
   ]]></style>
+		<style id="AtCondensedRendPreset" type="MolCoord-rendpreset" desc="AT: condensed system">
+			<renderer type="ribbon" sel="protein" style="AtWhiteRibbon,DefaultHSCPaint" alpha="0.6"/>
+			<renderer type="nucl" sel="nucleic" style="AtNucl" alpha="0.6"/>
+			<renderer type="ballstick" sel="ligand" style="AtLipidBallStick,AtLipidCPKColoring" alpha="0.55"/>
+<![CDATA[
+    
+    
+    
+  ]]></style>
 		<style id="AtContour" type="renderer" desc="AT map mesh (green)" color="#008000" width="2.5" material="nolighting" use_abslevel="true" bndry_rng="2.5" lod="step1"/>
 		<style id="AtCylinderRendPreset" type="MolCoord-rendpreset" desc="AT: cylinders">
 			<renderer type="cartoon" sel="protein" style="AtCartoon,DefaultHSCPaint,EgLineAt"/>
@@ -58,6 +67,12 @@
 		<style id="AtLigandBallStick" type="renderer" desc="AT ligand" bondw="0.15" sphr="0.25" detail="16" ring="false"/>
 		<style id="AtLigandCPKColoring" type="renderer" desc="AT ligand (white carbon)">
 			<coloring type="CPKColoring" col_H="#FFFFFF" col_C="#F2F2F2" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FFFF00"/>
+<![CDATA[
+    
+  ]]></style>
+		<style id="AtLipidBallStick" type="renderer" desc="AT lipid" bondw="0.1" sphr="0.13" detail="8" ring="false"/>
+		<style id="AtLipidCPKColoring" type="renderer" desc="AT lipid (grey carbon)">
+			<coloring type="CPKColoring" col_H="#FFFFFF" col_C="#C8C8C8" col_N="#3050FF" col_O="#FF3030" col_S="#FFFF00" col_P="#FFE000"/>
 <![CDATA[
     
   ]]></style>
@@ -132,6 +147,7 @@
     
     
   ]]></style>
+		<style id="AtThickBallStick" type="renderer" desc="AT thick stick" bondw="0.35" sphr="0.35" detail="16" ring="false"/>
 		<style id="AtWhiteRibbon" type="renderer" desc="AT white inside" axialdetail="12" smoothcolor="true" helix_usebackcol="true" helix_backcol="#FFFFFF">
 			<helix type="rectangle" tuber="4.5" width="0.2"/>
 			<helixhead type="smooth"/>
@@ -151,6 +167,7 @@
   ]]></style>
 		<style id="EgLineAt" type="renderer" desc="Edge line (AT overall)" egtype="edges" eglinew="0.08" egcolor="#000000"/>
 		<style id="EgLineAtSite" type="renderer" desc="Edge line (AT close-up)" egtype="edges" eglinew="0.04" egcolor="#000000"/>
+		<style id="EgLineAtThick" type="renderer" desc="Edge line (AT thick sticks)" egtype="edges" eglinew="0.15" egcolor="#000000"/>
 	</styles>
 	<styles id="default">
 		<color id="okabeito_1" value="#E69F00"/>
@@ -179,10 +196,6 @@
 		<renderer type="cpk" group="atsite_1" name="atsite_1cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="AtSmallCPK,AtLigandCPKColoring,EgLineAtSite"/>
 		<renderer type="*selection" group=""/>
 		<renderer type="ballstick" group="" name="lig" sel="((chain A and resid 1203 and resn SPM) and !elem H)" style="AtLigandBallStick,AtLigandCPKColoring,EgLineAtSite"/>
-		<renderer type="atomintr" group="" name="hb" style="AtAtomIntr">
-			<line aid1="A.458.OD1" aid2="A.1203.N5"/>
-			<line aid1="A.962.OD2" aid2="A.1203.N1"/>
-		</renderer>
 		<renderer type="*namelabel" color="#000000" font_size="14" font_weight="bold" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
 			<label aid="A.962.OD2" format="Asp962"/>
 			<label aid="A.458.CG" format="Asp458"/>
@@ -192,9 +205,13 @@
 			<label aid="A.958.CZ" format="Phe958"/>
 			<label aid="A.462.CG1" format="Val462"/>
 			<label aid="A.249.OD1" format="Asp249"/>
-			<label aid="A.455.NH1" format="Arg455"/>
+			<label aid="A.455.CD" format="Arg455"/>
 			<label aid="A.461.CG2" format="Thr461"/>
 			<label aid="A.251.OH" format="Tyr251"/>
+		</renderer>
+		<renderer type="atomintr" group="" name="hb" style="AtAtomIntr">
+			<line aid1="A.458.OD1" aid2="A.1203.N5"/>
+			<line aid1="A.962.OD2" aid2="A.1203.N1"/>
 		</renderer>
 	</object>
 	<object type="DensityMap" name="em" src="datachunk:00001" srctype="qdfmap">

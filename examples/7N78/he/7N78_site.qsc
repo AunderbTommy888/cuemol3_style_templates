@@ -111,7 +111,12 @@
 			<paint sel="resn PC1" color="#BFBFBF"/>
 			<paint sel="resn Y01" color="#BFBFBF"/>
 			<paint sel="resn SPM" color="hemain_10"/>
-			<paint sel="chain A and resid 34:1168" color="hemain_1"/>
+			<paint sel="chain A and resid 517:722" color="hemain_5"/>
+			<paint sel="chain A and resid 483:516,723:915,1149:1168" color="hemain_4"/>
+			<paint sel="chain A and resid 416:482,916:1148" color="hemain_3"/>
+			<paint sel="chain A and resid 218:285" color="hemain_6"/>
+			<paint sel="chain A and resid 186:217,286:409" color="hemain_2"/>
+			<paint sel="chain A and resid 34:185" color="hemain_1"/>
 			<paint sel="sheet" color="okabeito_1"/>
 			<paint sel="helix" color="okabeito_1"/>
 			<paint sel="nucleic" color="okabeito_1{mod_h:15}"/>
@@ -124,25 +129,25 @@
 		<renderer type="cpk" group="hesite_1" name="hesite_1cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="HeSmallCPK,HeCPKColoring,EgLineHeSite"/>
 		<renderer type="*selection" group=""/>
 		<renderer type="ballstick" group="" name="lig" sel="((chain A and resid 1203 and resn SPM) and !elem H)" style="HeBallStick,HeCPKColoring,EgLineHeSite"/>
-		<renderer type="*namelabel" color="#000000" font_size="30" font_weight="normal" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
-			<label aid="A.962.CB" format="Asp962"/>
-			<label aid="A.458.CG" format="Asp458"/>
-			<label aid="A.955.OD2" format="Asp955"/>
-			<label aid="A.250.NE2" format="His250"/>
-			<label aid="A.246.CB" format="Trp246"/>
-			<label aid="A.958.CD2" format="Phe958"/>
-			<label aid="A.462.CB" format="Val462"/>
-			<label aid="A.249.OD1" format="Asp249"/>
-			<label aid="A.455.CD" format="Arg455"/>
-			<label aid="A.461.CG2" format="Thr461"/>
-			<label aid="A.251.CD1" format="Tyr251"/>
+		<renderer type="*namelabel" color="#000000" font_name="Arial" font_size="46" font_weight="normal" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
+			<label aid="A.962.OD2" format="D962"/>
+			<label aid="A.458.CG" format="D458"/>
+			<label aid="A.955.OD2" format="D955"/>
+			<label aid="A.250.NE2" format="H250"/>
+			<label aid="A.246.CB" format="W246"/>
+			<label aid="A.958.CB" format="F958"/>
+			<label aid="A.462.CB" format="V462"/>
+			<label aid="A.249.OD1" format="D249"/>
+			<label aid="A.455.CD" format="R455"/>
+			<label aid="A.461.CG2" format="T461"/>
+			<label aid="A.251.CG" format="Y251"/>
 		</renderer>
 		<renderer type="atomintr" group="" name="hb" style="HeAtomIntr">
 			<line aid1="A.458.OD1" aid2="A.1203.N5"/>
 			<line aid1="A.962.OD2" aid2="A.1203.N1"/>
 		</renderer>
 	</object>
-	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.26671,0.917601,0.03482,0.29268)" slab="18" stereoDist="1" stereoMode="none" zoom="24"/>
+	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.26671,0.917601,0.03482,0.29268)" slab="32" stereoDist="1" stereoMode="none" zoom="24"/>
 </scene>
 
 ========== End of XML ==========

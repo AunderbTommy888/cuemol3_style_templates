@@ -112,7 +112,12 @@
 			<paint sel="resn PC1" color="#BFBFBF"/>
 			<paint sel="resn Y01" color="#BFBFBF"/>
 			<paint sel="resn SPM" color="hemain_10"/>
-			<paint sel="chain A and resid 34:1168" color="hemain_1"/>
+			<paint sel="chain A and resid 517:722" color="hemain_5"/>
+			<paint sel="chain A and resid 483:516,723:915,1149:1168" color="hemain_4"/>
+			<paint sel="chain A and resid 416:482,916:1148" color="hemain_3"/>
+			<paint sel="chain A and resid 218:285" color="hemain_6"/>
+			<paint sel="chain A and resid 186:217,286:409" color="hemain_2"/>
+			<paint sel="chain A and resid 34:185" color="hemain_1"/>
 			<paint sel="sheet" color="okabeito_1"/>
 			<paint sel="helix" color="okabeito_1"/>
 			<paint sel="nucleic" color="okabeito_1{mod_h:15}"/>

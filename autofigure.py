@@ -6,7 +6,7 @@
   autofigure.py model.cif --domains edited.tsv     with a corrected domain table
   autofigure.py design.pdb --look bk            N to C gradient (several protein chains: one colour each)
   autofigure.py model.cif --look at             saturated ribbons, grey inside the helices
-  autofigure.py model.cif --look he             one colour per protein, white loops, thick outlined sticks
+  autofigure.py model.cif --look he             white loops, thick outlined sticks; membrane proteins also top.png
   autofigure.py model.cif --look at --map emd_1234.map   also the cryo-EM map: map.png and a mesh in site.png
   autofigure.py system.pdb --look at            a protein in its membrane (simulation, or membrane.py): condensed.png
   autofigure.py design.pdb --look bk --binder B --hotspot "chain A and resid 45,48"
@@ -14,6 +14,7 @@
 Opens a new tab per figure in CueMol3 (which needs Command line access: run
 `cuemol3 --tritium-cli` once while it is open) and writes
   front.png, side.png (turned 90 degrees), surface.png, site.png (close-up of a ligand), map.png (with --map),
+  top.png (look he, membrane proteins: seen down the membrane normal, helices numbered TM1, TM2, ...),
   condensed.png and condensed_site.png (look at, when the model holds a membrane: 30 or more of one kind of molecule),
   the scenes as .qsc with the styles embedded, and the domain table.
 Views: the long axis upright and the widest side to the front; the close-up looks at the
@@ -45,12 +46,32 @@ LOOKS = {  # template folder; overall, close-up, surface presets; palette; H-bon
     'he': ('he', 'HeRendPreset', 'HeSiteRendPreset', 'HeSurfRendPreset', 'hemain',
            'HeAtomIntr', 'HeDisorder', ' EgLineHe', None, 'ribbon', 'ballstick'),
 }
-BY_CHAIN = {'he'}  # looks with one colour per protein chain by default, as in their papers
 # per look: commands for the overall views only (HE: loops as white tubes), and the weight of the residue labels
 OVERALL_EXTRA = {'he': ['add_paint m, "(protein & !helix & !sheet)", hemain_9, object']}
 LABEL_WEIGHT = {'he': 'normal'}
-LABEL_SIZE = {'he': 30}
+LABEL_SIZE = {'he': 46}
+LABEL_BOX = {'he': (0.10, 0.045)}  # label size measured in the pictures where the font size alone misleads
+LABEL_FONT = {'he': 'Arial'}
+ONE_LETTER = {'he'}  # residue labels as Y116 rather than Tyr116
+
+
+def label_style(look, rend='lab'):
+    """Label renderers take no named style: black with a white rim, set one by one."""
+    font = [('font_name', LABEL_FONT[look])] if look in LABEL_FONT else []  # otherwise CueMol's default font
+    return [f'set m/{rend}.{k}, {v}' for k, v in [
+        ('color', '#000000'), ('font_size', LABEL_SIZE.get(look, 14)), ('font_weight', LABEL_WEIGHT.get(look, 'bold')),
+        *font, ('outline_color', '#FFFFFF'), ('outline_width', 2.5), ('label_on_top', 'true')]]
+
+
+def res_label(look, res, num):
+    return f'{ONE.get(res, res)}{num}' if look in ONE_LETTER else f'{res.capitalize()}{num}'
 CUT_FRONT = {'he'}  # close-ups without the ribbon in front of the ligand (whole turns of it), as in their papers
+SLAB_PAD = {'he': 10}  # close-ups: depth beyond the atoms drawn (more: the far side fades less)
+# HE: grey bars at the membrane's boundaries beside the protein, a view from above the membrane with the
+# transmembrane helices numbered, residues bonded to the ligand as sticks, and bridging waters in the close-up
+MEMBRANE_FIGS = {'he'}
+WATERS = {'he': 'HeSmallCPK HeWaterCPKColoring EgLineHeSite'}
+LINKED = {'he': 'HeBallStick HeCPKColoring EgLineHe'}
 
 
 def cli(*cmds, script=False, check=True):
@@ -86,11 +107,138 @@ def group(preset):
     return preset.replace('RendPreset', '').lower() + '_1'
 
 
-def overall(xyz, m, aspect, depth=None):
+def framing(xyz, m, aspect, depth=None, side_margin=0):
+    """Centre, zoom (height of the picture in angstroms) and slab that fit xyz in a picture of this aspect
+    (and side_margin angstroms more to the left and right)."""
     v = xyz @ m.T
     lo, hi = v.min(0), v.max(0)
-    size = hi - lo + 6
-    return view(m, m.T @ ((lo + hi) / 2), 1.08 * max(size[1], size[0] / aspect), depth and round(depth * size[2]))
+    size = hi - lo + 6 + [2 * side_margin, 0, 0]
+    return m.T @ ((lo + hi) / 2), 1.08 * max(size[1], size[0] / aspect), depth and round(depth * size[2])
+
+
+def tm_label_sites(tms, m, zoom, font=46):
+    """Where to put "TM1", "TM2", ... in a picture looking along m[2] (zoom high, square): the CA, near the end of
+    each helix that faces the viewer, on the side of the helix away from the bundle and clear of the labels already
+    placed. Returns [(chain, number)] in helix order."""
+    w, h = 0.075 * zoom * font / 46, 0.033 * zoom * font / 46  # size of a label, which runs right and up from the atom
+    flat = lambda p: np.asarray(p) @ m[:2].T
+    mid = flat(np.vstack([p for *_, p in tms])).mean(0)
+    near = [p @ m[2] for *_, p in tms]
+    order = sorted(range(len(tms)), key=lambda i: -np.linalg.norm(flat(tms[i][2]).mean(0) - mid))  # outer helices first
+    boxes, out = [], [None] * len(tms)
+    for i in order:
+        ch, nums, p = tms[i]
+        centre = flat(p).mean(0)
+        best = None
+        for j in np.flatnonzero(near[i] >= near[i].max() - 8):  # the last two turns or so
+            x, y = flat(p[j])
+            hit = sum(max(0, w - abs(x - u)) * max(0, h - abs(y - v)) for u, v in boxes) / (w * h)
+            way = np.subtract((x + w / 2, y + h / 2), centre) @ (centre - mid) / (np.linalg.norm(centre - mid) + 1e-6)
+            cost = 20 * hit - 0.3 * way - 0.2 * (near[i][j] - near[i].max())
+            if best is None or cost < best[0]:
+                best = cost, nums[j], (x, y)
+        boxes.append(best[2])
+        out[i] = (ch, best[1])
+    return out
+
+
+def overall(xyz, m, aspect, depth=None):
+    return view(m, *framing(xyz, m, aspect, depth))
+
+
+def helix_records(path):
+    """(chain, first, last residue number) of the helices that the file lists (mmCIF _struct_conf, PDB HELIX)."""
+    import re
+    out = []
+    if re.search(r'\.(cif|mmcif)$', path, re.I):
+        cols = []
+        for line in open(path):
+            if line.startswith('_struct_conf.'):
+                cols.append(line.split('.', 1)[1].strip())
+            elif cols and line.startswith('HELX'):
+                d = dict(zip(cols, ac._tokens(line)))
+                try:
+                    out.append((d['beg_auth_asym_id'], int(d['beg_auth_seq_id']), int(d['end_auth_seq_id'])))
+                except (KeyError, ValueError):
+                    pass
+            elif cols and line.startswith('#'):  # end of the loop
+                break
+    else:
+        for line in open(path):
+            if line.startswith('HELIX '):
+                try:
+                    out.append((line[19].strip(), int(line[21:25]), int(line[33:37])))
+                except ValueError:
+                    pass
+    return out
+
+
+def tm_helices(path, chains, normal, centre):
+    """Helices that cross the membrane, in chain and sequence order: [(chain, numbers, CA coordinates)]. Pieces of a
+    kinked helix (at most 4 residues apart, running the same way along the normal) are joined; a helix is kept if it
+    runs at least 15 A along the normal across the membrane's middle."""
+    ca = {(ch, n): at['CA'] for (ch, kind), k in chains.items() if kind == 'protein' for n, at in zip(k['num'], k['atoms'])}
+    parts = []
+    for ch, b, e in sorted(helix_records(path)):
+        nums = [n for n in range(b, e + 1) if (ch, n) in ca]
+        if len(nums) < 4:
+            continue
+        z = (np.array([ca[ch, n] for n in nums]) - centre) @ normal
+        way = np.sign(z[-1] - z[0])
+        if parts and parts[-1][0] == ch and 0 <= nums[0] - parts[-1][1][-1] <= 5 and parts[-1][2] == way:
+            parts[-1][1].extend(nums)
+        else:
+            parts.append([ch, nums, way])
+    out = []
+    for ch, nums, _ in parts:
+        p = np.array([ca[ch, n] for n in nums])
+        z = (p - centre) @ normal
+        if np.ptp(z) >= 15 and z.min() < -5 and z.max() > 5:
+            out.append((ch, nums, p))
+    return out
+
+
+def first_altloc(path, out):
+    """The model with only the first of alternative conformations, written to out, or path itself if it has none
+    (CueMol draws and labels every conformation, and its selections cannot tell them apart)."""
+    import re
+    lines, keep, cols, n = open(path).read().splitlines(), [], [], 0
+    cif = re.search(r'\.(cif|mmcif)$', path, re.I)
+    for line in lines:
+        if cif and line.startswith('_atom_site.'):
+            cols.append(line.split('.', 1)[1].strip())
+        if line.startswith(('ATOM', 'HETATM')):
+            alt = ac._tokens(line)[cols.index('label_alt_id')] if cif and 'label_alt_id' in cols else line[16] if not cif else '.'
+            if alt not in '.? A1':
+                n += 1
+                continue
+        keep.append(line)
+    if not n:
+        return path
+    open(out, 'w').write('\n'.join(keep) + '\n')
+    print(f'  {n} atoms of second conformations left out')
+    return out
+
+
+def membrane_bars(png, xyz, m, centre, normal, framing_, half=15):
+    """Grey bars at the membrane's two boundaries, left and right of the protein, drawn onto a picture."""
+    from PIL import Image, ImageDraw
+    im = Image.open(png).convert('RGB')
+    W, H = im.size
+    c, zoom, _ = framing_
+    k = H / zoom  # pixels per angstrom
+    px = lambda v: (W / 2 + (v - c) @ m[0] * k, H / 2 - (v - c) @ m[1] * k)
+    d = ImageDraw.Draw(im)
+    rel = (xyz - centre) @ normal
+    for b in (half, -half):
+        near = xyz[np.abs(rel - b) < 4]
+        if not len(near):
+            continue
+        xs = (near - c) @ m[0] * k + W / 2
+        _, y = px(centre + b * normal)
+        for x0, x1 in ((xs.min() - 12 * k, xs.min() - 4 * k), (xs.max() + 4 * k, xs.max() + 12 * k)):
+            d.rectangle([x0, y - 1.3 * k, x1, y + 1.3 * k], fill=(217, 217, 217))
+    im.save(png)
 
 
 HYDROPATHY = dict(zip('ILE VAL LEU PHE CYS MET ALA GLY THR SER TRP TYR PRO HIS GLU GLN ASP ASN LYS ARG'.split(),
@@ -157,9 +305,11 @@ def site_view(lig, xyz, sticks=None, polar=None):
     return np.array([x, np.cross(z, x), z]), c
 
 
-def place_labels(residues, lig, m, c, zoom, lig_weight=3, font=14):
-    """For each residue pick the side-chain atom whose label covers the fewest atoms and labels."""
-    w, h = 0.065 * zoom * font / 14, 0.025 * zoom * font / 14  # size of a label, which starts at the atom and runs to the right
+def place_labels(residues, lig, m, c, zoom, lig_weight=3, font=14, aspect=10 / 9, box=None):
+    """For each residue pick the side-chain atom whose label covers the fewest atoms and labels and stays inside
+    the picture (zoom high, aspect times as wide)."""
+    # size of a label, which starts at the atom and runs to the right, as a fraction of the picture height
+    w, h = zoom * np.array(box or (0.065 * font / 14, 0.025 * font / 14))
     flat = lambda p: ((np.asarray(p) - c) @ m.T)[:, :2]
     side = [{n: p for n, p in at.items() if n not in ('N', 'C', 'O') and (n != 'CA' or 'CB' not in at)} for *_, at in residues]
     busy = np.vstack([flat(list(d.values())) for d in side])
@@ -169,8 +319,10 @@ def place_labels(residues, lig, m, c, zoom, lig_weight=3, font=14):
         for n, p in d.items():
             x, y = flat([p])[0]
             inside = lambda q: int(((q[:, 0] > x - .1) & (q[:, 0] < x + w) & (q[:, 1] > y - .1) & (q[:, 1] < y + h)).sum())
-            hit = sum(abs(x - u) < w * 1.05 and abs(y - v) < h * 1.1 for u, v in boxes)
-            cost = 10 * hit + lig_weight * inside(lig) + inside(busy) - 0.3 * np.linalg.norm(np.subtract(p, at['CA']))
+            hit = sum(abs(x - u) < w * 1.1 and abs(y - v) < h * 1.35 for u, v in boxes)
+            out_of_picture = x + w > zoom * aspect / 2 or x < -zoom * aspect / 2 or abs(y) + h > zoom / 2
+            cost = 25 * hit + lig_weight * inside(lig) + inside(busy) - 0.3 * np.linalg.norm(np.subtract(p, at['CA'])) \
+                + 30 * out_of_picture
             if best is None or cost < best[0]:
                 best = cost, n, (x, y)
         boxes.append(best[2])
@@ -339,7 +491,7 @@ def main():
     ap.add_argument('--palette')
     ap.add_argument('--by', choices=('auto', 'coords', 'chain', 'pfam', 'gradient'),
                     help='auto: domains from CATH, SCOP or TED by PDB ID, else from the coordinates (default, except for bk: '
-                         'gradient along a single protein chain, else chain; he: chain)')
+                         'gradient along a single protein chain, else chain)')
     ap.add_argument('--id', help='PDB ID or UniProt accession to look up, of the protein or a relative (default: from the file)')
     ap.add_argument('--search', action='store_true', help='look up by sequence if the ID gives nothing (sends the sequence to CATH and RCSB)')
     ap.add_argument('--domains', help='domain table to use instead of searching')
@@ -372,13 +524,18 @@ def main():
     model = os.path.abspath(a.model)
     if ' ' in model + OUT:
         sys.exit('paths with spaces are not supported')
+    trimmed = first_altloc(model, os.path.join(OUT, '.' + os.path.basename(model)))
+    if trimmed != model:  # the scenes keep their own copy of the coordinates: the trimmed file goes at the end
+        import atexit
+        atexit.register(os.unlink, trimmed)
+        model = trimmed
 
     chains, het = ac.read_model(model)
     prot = [ch for ch, kind in chains if kind == 'protein']
     binder = [c.strip() for c in a.binder.split(',')] if a.binder else []
     if set(binder) - set(prot) or (binder and not set(prot) - set(binder)):
         sys.exit(f'--binder {a.binder}: give some, not all, of the protein chains {",".join(prot)}')
-    by = a.by or ('chain' if a.look in BY_CHAIN else 'auto' if a.look != 'bk' else 'chain' if binder or len(prot) > 1 else 'gradient')
+    by = a.by or ('auto' if a.look != 'bk' else 'chain' if binder or len(prot) > 1 else 'gradient')
     if a.domains:
         rows = ac.read_tsv(a.domains)
     else:
@@ -396,8 +553,11 @@ def main():
     xyz = np.vstack([c['xyz'] for c in chains.values()])
     ax = np.linalg.svd(xyz - xyz.mean(0), full_matrices=False)[2]
     y, x = ax[0], ax[1]
-    normal = membrane_normal(chains)
-    if normal is not None:  # stand a membrane protein on its membrane, its widest side to the front
+    mids = []
+    normal = membrane_normal(chains, mids)
+    if normal is not None:
+        mids = np.array(mids)
+        centre = mids.mean(0) + normal * np.median((mids - mids.mean(0)) @ normal)  # middle of the membrane  # stand a membrane protein on its membrane, its widest side to the front
         print('  transmembrane helices found: membrane normal upright')
         y = normal * np.sign(normal @ ax[0])
         flat = xyz - xyz.mean(0) - np.outer((xyz - xyz.mean(0)) @ y, y)
@@ -433,10 +593,38 @@ def main():
         hide = f'set_renderer_selection m/%s{balls}, "({STICK} & !resn {",".join(grey)})"'
         dots.append(hide % grp)
         print('  not drawn:', ' '.join(grey), '(--show-additives)')
-    scene('overall', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + OVERALL_EXTRA.get(a.look, []))
-    shot('side', overall(xyz, side, w / h, depth), (w, h))
-    shot('front', overall(xyz, m, w / h, depth), (w, h))
+    cand = [n for n in het if n == a.site] if a.site else \
+        [r['name'] for r in ac.ligand_rows(het) if r['key'] != 'rest']
+    lig = max(cand, key=lambda n: len(het[n][0])) if cand else None
+    linked = []
+    if a.look in LINKED and lig:  # residues bonded to the ligand (a retinal's lysine), as sticks
+        lp = np.array([p for x in het[lig] for p in x.values()])
+        linked = [f'(chain {ch} and resid {num})' for (ch, kind), k in chains.items() if kind == 'protein'
+                  for num, at in zip(k['num'], k['atoms'])
+                  if np.linalg.norm(lp[:, None] - np.array(list(at.values()))[None], axis=2).min() < 2.0]
+    link = [f'create_renderer m, ballstick, link, "(({" or ".join(linked)}) and !elem H and !name N,C,O)"',
+            f'set_renderer_styles m/link, {LINKED[a.look]}'] if linked else []
+    scene('overall', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + OVERALL_EXTRA.get(a.look, []) + link)
+    bars = 14 if a.look in MEMBRANE_FIGS and normal is not None else 0  # room for the membrane's bars
+    f_side, f_front = framing(xyz, side, w / h, depth, bars), framing(xyz, m, w / h, depth, bars)
+    shot('side', view(side, *f_side), (w, h))
+    shot('front', view(m, *f_front), (w, h))
     save('overall')
+    if a.look in MEMBRANE_FIGS and normal is not None:
+        heavy = np.array([p for (ch, kind), k in chains.items() if kind == 'protein' for at in k['atoms'] for p in at.values()])
+        membrane_bars(f'{OUT}/side.png', heavy, side, centre, normal, f_side)
+        membrane_bars(f'{OUT}/front.png', heavy, m, centre, normal, f_front)
+        # looking down the membrane normal from the side where less of the protein sticks out (so that the helices
+        # show), the transmembrane helices numbered at their near ends (the numbers are not kept in the scene file)
+        out = (heavy - centre) @ m[1]
+        top = np.array([m[0], -m[2], m[1]]) if (out > 18).sum() <= (out < -18).sum() else np.array([m[0], m[2], -m[1]])
+        tms = tm_helices(model, chains, normal, centre)
+        if tms and not a.no_labels:
+            ends = tm_label_sites(tms, top, framing(xyz, top, 1)[1])
+            cli(*[f'set_atom_labels m, "chain {ch} and resid {n} and name CA", "TM{i}", tm' for i, (ch, n) in enumerate(ends, 1)],
+                *label_style(a.look, 'tm'), script=True)
+        shot('top', overall(xyz, top, 1, depth), (w, w))
+        print(f'  membrane: bars at +-15 A in side.png and front.png; top.png with {len(tms)} transmembrane helices')
     extra = [hide % group(surf)] if grey else []
     if binder:
         me = 'chain ' + ','.join(binder)
@@ -446,9 +634,6 @@ def main():
     shot('surface', overall(xyz, m, w / h, depth), (w, h))
     save('surface')
 
-    cand = [n for n in het if n == a.site] if a.site else \
-        [r['name'] for r in ac.ligand_rows(het) if r['key'] != 'rest']
-    lig = max(cand, key=lambda n: len(het[n][0])) if cand else None
     if a.map:
         heavy = np.array([p for k in chains.values() for at in k['atoms'] for p in at.values()] +
                          [p for mols in het.values() for x in mols for p in x.values()])
@@ -522,35 +707,50 @@ def main():
                 main = min((d[n] for n in ('N', 'O') if n in d), default=9) < 3.5
                 near.setdefault((ch, main), []).append(num)
                 label.append((ch, num, res, atoms))
-    sticks, polar = [], []
+    sticks, polar, side_polar = [], [], []
     for _, ch, num, res, atoms in sorted(side, key=lambda x: x[0])[:SIDE_MAX]:
         near.setdefault((ch, False), []).append(num)
         label.append((ch, num, res, atoms))
+        side_polar += [p for n, p in atoms.items() if n[0] in 'NO' and n not in MAIN]
         sticks.append(np.array([p for n, p in atoms.items() if n not in MAIN[:3]]))
         polar += [np.subtract(q, p) for n, q in atoms.items() if n[0] in 'NO' and n not in MAIN
                   for m, p in mol.items() if m[0] in 'NO' and np.linalg.norm(np.subtract(q, p)) < 3.3]
     sv, c = site_view(pts, np.vstack([list(d.values()) for k in chains.values() for d in k['atoms']]),
                       sticks or None, np.array(polar) if polar else None)
-    label = place_labels(label, pts, sv, c, a.site_zoom, 10 if a.look in SIDE_ONLY else 3, LABEL_SIZE.get(a.look, 14))
+    label = place_labels(label, pts, sv, c, a.site_zoom, 10 if a.look in SIDE_ONLY else 3, LABEL_SIZE.get(a.look, 14),
+                         box=LABEL_BOX.get(a.look))
     here = f'chain {mol.chain} and resid {mol.num} and resn {lig}'
     sel = [f'({here})'] + [f"(chain {ch} and resid {','.join(map(str, ns))}" + ('' if main else ' and !(name C,O or (name N and !resn PRO))') + ')'
                            for (ch, main), ns in near.items()]
     g = group(close)
+    hbonds = []  # each pair of commands on its own: CueMol stops with an error when it finds no hydrogen bond
     if a.look in SIDE_ONLY:  # the ligand thin, on a renderer of its own; hydrogen bonds to the side chains drawn
         partner = '(' + ' or '.join(sel[1:]) + ') and !elem H' if sel[1:] else 'none'
+        waters = []
+        if a.look in WATERS:  # waters that bridge two polar atoms of the ligand and the side chains drawn, at most 6
+            pol = np.array([p for n, p in mol.items() if n[0] in 'NO'] + side_polar)
+            for ch, num, _, res, atom, p in ac._atoms(model):
+                if res in ac.WATER and atom[0] == 'O' and len(pol):
+                    d = np.linalg.norm(pol - p, axis=1)
+                    if (d < 3.3).sum() >= 2:
+                        waters.append((np.linalg.norm(pts - p, axis=1).min(), ch, num, res))
+            waters = [f'(chain {ch} and resid {num} and resn {res})' for _, ch, num, res in sorted(waters)[:6]]
         extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel[1:]) or "none"}) and !elem H)"',
-                 f'create_renderer m, ballstick, lig, "(({here}) and !elem H)"', f'set_renderer_styles m/lig, {SIDE_ONLY[a.look]}',
-                 f'analyze_interactions m, "{here}", 3.3, null, null, null, hb, null, "({partner})"', f'set_renderer_styles m/hb, {hb}']
+                 f'create_renderer m, ballstick, lig, "(({here}) and !elem H)"', f'set_renderer_styles m/lig, {SIDE_ONLY[a.look]}']
+        if waters:
+            ws = ' or '.join(waters)
+            extra += [f'create_renderer m, cpk, wat, "({ws})"', f'set_renderer_styles m/wat, {WATERS[a.look]}']
+            hbonds.append([f'analyze_interactions m, "({ws})", 3.3, null, null, null, hbw, null, "(({here}) or ({partner}) or ({ws}))"',
+                           f'set_renderer_styles m/hbw, {hb}'])
+        hbonds.insert(0, [f'analyze_interactions m, "{here}", 3.3, null, null, null, hb, null, "({partner})"', f'set_renderer_styles m/hb, {hb}'])
     else:
-        extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel)}) and !elem H)"',
-                 f'analyze_interactions m, "{here}", 3.5, null, null, null, hb, null, protein', f'set_renderer_styles m/hb, {hb}']
+        extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel)}) and !elem H)"']
+        hbonds.append([f'analyze_interactions m, "{here}", 3.5, null, null, null, hb, null, protein', f'set_renderer_styles m/hb, {hb}'])
     if not a.no_labels:
-        extra += [f'set_atom_labels m, "chain {ch} and resid {num} and name {tip}", "{res.capitalize()}{num}", lab' for ch, num, res, tip in label]
-        # label renderers take no named style: black with a white rim, set one by one
-        extra += [f'set m/lab.{k}, {v}' for k, v in (('color', '#000000'), ('font_size', LABEL_SIZE.get(a.look, 14)),
-                                                     ('font_weight', LABEL_WEIGHT.get(a.look, 'bold')),
-                                                     ('outline_color', '#FFFFFF'), ('outline_width', 2.5), ('label_on_top', 'true'))]
-    print(f'  close-up: {lig} {mol.chain}{mol.num};', ' '.join(f'{r.capitalize()}{n}' for _, n, r, _ in label))
+        extra += [f'set_atom_labels m, "chain {ch} and resid {num} and name {tip}", "{res_label(a.look, res, num)}", lab'
+                  for ch, num, res, tip in label]
+        extra += label_style(a.look)
+    print(f'  close-up: {lig} {mol.chain}{mol.num};', ' '.join(res_label(a.look, r, n) for _, n, r, _ in label))
     if a.map and site_map:
         extra += [f'load_ccp4 {site_map}, contour, null, em, mesh, null, false', f'set_renderer_styles em/mesh, {contour}',
                   'set em/mesh.region_mode, full', f'set em/mesh.level, {mesh_level:.6g}', 'set em/mesh.bndry_molname, m',
@@ -571,14 +771,13 @@ def main():
                 cut.append(f"(chain {ch} and resid {','.join(str(n) for n, x in zip(k['num'], mask) if x)})")
         if cut:
             extra.append(f'set_renderer_selection m/{g}ribbon, "(protein and !({" or ".join(cut)}))"')
-    # hydrogen bonds on their own: CueMol stops with an error when there are none
-    hbonds = [c for c in extra if c.startswith(('analyze_interactions', 'set_renderer_styles m/hb'))]
-    scene('site', close, [c for c in extra if c not in hbonds])
-    if cli(*hbonds, script=True, check=False) is None:
-        print('  no hydrogen bonds to draw')
+    scene('site', close, extra)
+    for cmds in hbonds:
+        if cli(*cmds, script=True, check=False) is None:
+            print('  no hydrogen bonds found by', cmds[0].split(',')[0], cmds[0].split('"')[1][:40])
     slab = 40
     if sticks:  # only as deep as the ligand and the side chains drawn: no ribbon in front of them
-        slab = max(16, round(2 * (np.abs((np.vstack([pts] + sticks) - c) @ sv[2]).max() + 3)))
+        slab = max(16, round(2 * (np.abs((np.vstack([pts] + sticks) - c) @ sv[2]).max() + SLAB_PAD.get(a.look, 3))))
     shot('site', view(sv, c, a.site_zoom, slab), (w, w * 9 // 10))
     save('site')
 

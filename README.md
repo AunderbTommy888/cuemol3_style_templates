@@ -50,13 +50,13 @@ numpy と scipy が必要。
 ./autofigure.py design.pdb --look bk --binder B --hotspot "chain A and resid 45,48"   # バインダー設計の図
 ./autofigure.py model.cif --look at              # at。ドメインごとの鮮やかな色
 ./autofigure.py model.cif --look at --map emd_1234.map.gz   # cryo-EM マップの図と、拡大図のメッシュも作る
-./autofigure.py model.cif --look he              # he。タンパク質の鎖ごとに 1 色、ループは白
+./autofigure.py model.cif --look he              # he。ドメインごとの色、ループは白。膜タンパク質なら top.png も作る
 ./autofigure.py system.pdb --look at             # 膜を含む系（MD のスナップショットなど）: condensed.png も作る
 ./membrane.py model.cif                          # 膜タンパク質の周りに POPC 膜を組んで model_membrane.cif に書く
 ```
 
 できるもの: 正面・側面・サーフェス・リガンド拡大図の PNG、編集できる qsc（スタイル埋め込み済み）、ドメイン表 `_domains.tsv`。
-見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`。`at/` は `--look at --map emd_24223.map.gz --mesh-sigma 6`）。
+見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`。`at/` は `--look at --map emd_24223.map.gz --mesh-sigma 6`、`he/` は `--look he --domains he/7N78_domains.tsv`）。
 
 - 上下が逆なら `--flip`。膜貫通ヘリックスが 3 本以上あれば、膜の法線を縦に合わせる。
 - 脂質、界面活性剤、緩衝液成分は描かない（`--show-additives` で描く）。糖 (NAG など) もこの扱い。対象は `autocolor.py` の `ADDITIVE`。
@@ -251,9 +251,17 @@ add_paint mol, "((resid 416:482,916:1148) and helix)", atmain_1, object
 シーン設定は `run /path/to/cuemol3_style_templates/he/he_scene.txt`（AO なし、平らな光）。
 
 `autofigure.py --look he` は論文に合わせて次のようにする。
-- 色はタンパク質の鎖ごとに 1 色（`--by chain` が既定）。全体図ではループを白にする。
+- 色はほかのテンプレートと同じくドメインごと（`hemain` の 1〜8）。鎖ごとに 1 色にするなら `--by chain`。全体図ではループを白にする。
+  リガンドは太いスティック。リガンドと共有結合した残基（レチナールのリシンなど）も全体図にスティックで描く。
+- 膜タンパク質（膜貫通ヘリックスが 3 本以上）では、論文の模式図に合わせて
+  - `side.png` と `front.png` の左右に、膜の位置（中心から ±15 Å）を示す灰色のバーを描く（画像に直接描くので qsc には入らない）。
+  - 膜の上から見た `top.png` を作り、膜貫通ヘリックスに TM1、TM2…と番号を付ける。見る向きは、膜の外へのはみ出しが少ない側から。
+    番号はヘリックスの手前の端で、束の外側の、ほかの番号と重ならない位置に付ける。ヘリックスは mmCIF の `_struct_conf`（PDB の HELIX）から取り、
+    折れたヘリックスは同じ向きに続くものだけをつなぐ。
 - 拡大図は側鎖だけを近い順に 12 個まで描き、リガンドより手前にあるリボンを前後 4 残基ずつ除く。奥行きは描いた原子の範囲に絞るので、奥のリボンは白く霞む。
-- 残基名は普通の太さの黒、白い縁取り。
+  リガンドと側鎖の極性原子の 2 つ以上から 3.3 Å 以内にある水（リガンドに近い順に 6 個まで）を淡い色の小さい球で描き、その水素結合も破線で描く。
+- 残基名は 1 文字表記（Y116）、Arial、普通の太さの黒、白い縁取り。ラベルどうしが重ならず、画像からはみ出さない原子に付ける。
+- 2 つ目の altloc の原子は読み込まない（ラベルが二重になるのを防ぐ）。
 
 ### 配色
 
