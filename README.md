@@ -14,6 +14,7 @@ CueMol3 の表示スタイルのテンプレート集。1 フォルダー = 1 �
 
 見本は [`ns/preview/`](ns/preview/)、[`bk/preview/`](bk/preview/)、[`at/preview/`](at/preview/)、[`he/preview/`](he/preview/)、[`examples/7N78/`](examples/7N78/)（`at/` にはマップの図もある）。
 参考にした論文、使った構造とデータベース、それぞれのライセンスは [`REFERENCES.md`](REFERENCES.md)。
+各スタイルの作り方（レシピ）の一覧と、自分の設定の作り方は [`docs/recipes.md`](docs/recipes.md)。
 
 以下の `/path/to/cuemol3_style_templates` は、このフォルダーの絶対パスに読み替える。
 
@@ -40,7 +41,7 @@ run /path/to/cuemol3_style_templates/ns/ns_scene.txt
 ## 自動で図を作る・ドメインを塗り分ける
 
 どちらも起動中の CueMol3 を操作する。CueMol3 を開いた状態で一度 `cuemol3 --tritium-cli` を実行し、Command line access を許可しておく。
-numpy と scipy が必要。
+numpy、scipy、PyYAML が必要。
 
 ```
 ./autofigure.py model.cif                        # 淡色系の一式を ./model_fig/ に作る
@@ -54,7 +55,12 @@ numpy と scipy が必要。
 ./autofigure.py 8y6w.cif --look he --ligand-name TUG-1375 --map emd_39003.map.gz   # GPCR: 番号付きの残基名、マップの図
 ./autofigure.py system.pdb --look at             # 膜を含む系（MD のスナップショットなど）: condensed.png も作る
 ./membrane.py model.cif                          # 膜タンパク質の周りに POPC 膜を組んで model_membrane.cif に書く
+./autofigure.py model.cif --look recipes/local/mine.yaml   # 自分のレシピで（docs/recipes.md）
 ```
+
+スタイルごとの図の組み方（ラベル、拡大図の残基、ポケット・マップ・膜の図、ドメイン名など）は `recipes/<名前>.yaml` に書いてある（**レシピ**）。
+`./recipe.py show he` で中身とスタイルの色・線を一覧でき、`./recipe.py new big --from he --variant` で一部だけ変えた自分の設定を作れる。
+キーの意味、変えたいことごとの変え方は [`docs/recipes.md`](docs/recipes.md)。
 
 できるもの: 正面・側面・サーフェス・リガンド拡大図の PNG、編集できる qsc（スタイル埋め込み済み）、ドメイン表 `_domains.tsv`。
 bk 以外では、拡大図と同じ向きの全体図に拡大図の場所を示した `pocket.png` と、それと拡大図を並べた `pocket_site.png` も作る。
@@ -316,12 +322,11 @@ save_scene /path/to/figure.qsc, true
 
 ## テンプレートを増やすとき
 
-1. `<名前>/<名前>_style.xml` を作る（`ns/ns_style.xml` をコピーして直すのが早い）。
-2. `<styles id="...">` と、スタイル、色、パレットの名前の頭（`Ns` / `ns`）をすべて新しい名前に変える。同じ名前は他のテンプレートとぶつかる。
-3. 名前の末尾は対応するレンダラーに合わせる: `…Cartoon`、`…Nucl`、`…BallStick`、`…AtomIntr`、`EgLine…`、`…RendPreset`。
-4. `./install.sh` を実行して CueMol3 を再起動する。
-5. 参考にした論文とライセンスを `REFERENCES.md` に足す。論文の PDF や図はコミットしない（`*.pdf` と `local/` は git の対象外）。
-6. `autofigure.py` の `LOOKS` と `autocolor.py` の `ROLES` に 1 行ずつ足すと、自動作図でも使える。
-7. この README の表に 1 行足す。
+1. `./recipe.py new <名前> --from <元のルック>` で、スタイル（`<名前>/<名前>_style.xml`）、シーン、レシピ（`recipes/<名前>.yaml`）を作る。
+   スタイル、色、パレットの名前はすべて新しい名前に付け替わる（同じ名前は他のテンプレートとぶつかるため）。
+2. スタイル、シーン、レシピを直す（どこを変えるかは [`docs/recipes.md`](docs/recipes.md)）。`./autofigure.py model.cif --look <名前>` ですぐ試せる。
+3. メニューから使うなら `./install.sh` を実行して CueMol3 を再起動する。
+4. 参考にした論文とライセンスを `REFERENCES.md` に足す。論文の PDF や図はコミットしない（`*.pdf` と `local/` は git の対象外）。
+5. この README の表に 1 行足す。`./recipe.py table` の出力で `docs/recipes.md` の表を置き換える。
 
 動作確認: CueMol3 3.0.10.586（ns 2026-12-20、bk、at、he 2026-12-21）

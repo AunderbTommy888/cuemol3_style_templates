@@ -1,0 +1,67 @@
+# vivid: ns の鮮やか系（Siwi、IS621 などの論文の図に倣う。論文は REFERENCES.md）。
+# autofigure.py --look vivid がこのレシピで図を作る。キーの意味は docs/recipes.md。
+# 色、線の太さ、カートゥーンの形は ns/ns_style.xml、背景・光・AO は ns/ns_scene.txt にある（recipe.py show vivid で一覧）。
+description: 鮮やかな色、輪郭線なし、AO あり
+
+folder: ns
+palette: nsvivid                # 空色、黄、橙、マゼンタ、青、赤、緑、薄灰
+palette_roles: null
+presets:
+  overall: NsVividRendPreset
+  close_up: NsVividSiteRendPreset
+  surface: NsVividSurfRendPreset
+renderers:
+  chain: cartoon
+  ligand: ballstick
+styles:
+  hbond: NsGreenAtomIntr        # 緑の破線
+  disorder: NsDisorder
+  edge: null                    # 輪郭線なし
+
+colouring:
+  default_by: auto
+  default_by_multichain: null
+
+overall:
+  depth: null
+  extra: []
+  linked: null
+
+labels:
+  size: 14
+  weight: bold
+  font: null
+  one_letter: false
+  box: null
+
+close_up:
+  side_chains_only: false       # リガンドから 4 Å 以内の残基すべて（主鎖で触れるものは主鎖も）
+  ligand_style: null
+  max_residues: 12
+  hbond_cutoff: 3.5
+  cut_front: false
+  slab_pad: 3
+  waters: NsSmallCPK DefaultCPKColoring   # 橋渡しの水: 赤い小さい球（輪郭線なし）
+  ligand_name: colour
+
+gpcr_numbers: true
+membrane_figures: false
+
+pocket:                         # IS621 図 3a–c
+  balls: null
+  receptor: false
+  mark: circle                  # リガンドを赤い丸で囲む
+  join: false
+  frame: line                   # 拡大図を細い灰色の枠で
+  name: false
+
+domain_labels:                  # Siwi 図 5
+  place: inside                 # ドメインの上に
+  colour: "#FFFFFF"             # 白抜き
+  line: false
+  bold: true
+  on_map: false
+
+map: null
+condensed: null
+binder: null

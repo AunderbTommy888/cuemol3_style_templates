@@ -1,0 +1,67 @@
+# pastel: ns の淡色系（Siwi、IS621 などの論文の図に倣う。論文は REFERENCES.md）。
+# autofigure.py --look pastel がこのレシピで図を作る。キーの意味は docs/recipes.md。
+# 色、線の太さ、カートゥーンの形は ns/ns_style.xml、背景・光・AO は ns/ns_scene.txt にある（recipe.py show pastel で一覧）。
+description: 淡色、すべてに黒い輪郭線、AO あり
+
+folder: ns
+palette: nspastel               # 緑、橙、桃、青、水色、白、灰、赤 (RNA)
+palette_roles: null
+presets:
+  overall: NsPastelRendPreset
+  close_up: NsPastelSiteRendPreset
+  surface: NsVividSurfRendPreset
+renderers:
+  chain: cartoon
+  ligand: ballstick
+styles:
+  hbond: NsCyanAtomIntr         # 水色の破線
+  disorder: NsDisorder
+  edge: EgLineNs
+
+colouring:
+  default_by: auto
+  default_by_multichain: null
+
+overall:
+  depth: null
+  extra: []
+  linked: null
+
+labels:
+  size: 14
+  weight: bold
+  font: null
+  one_letter: false
+  box: null
+
+close_up:
+  side_chains_only: false       # リガンドから 4 Å 以内の残基すべて（主鎖で触れるものは主鎖も）
+  ligand_style: null
+  max_residues: 12
+  hbond_cutoff: 3.5
+  cut_front: false
+  slab_pad: 3
+  waters: NsSmallCPK DefaultCPKColoring EgLineNsSite   # 橋渡しの水: 赤い小さい球
+  ligand_name: colour
+
+gpcr_numbers: true
+membrane_figures: false
+
+pocket:                         # IS621 図 3a–c
+  balls: null
+  receptor: false
+  mark: circle                  # リガンドを赤い丸で囲む
+  join: false
+  frame: line                   # 拡大図を細い灰色の枠で
+  name: false
+
+domain_labels:                  # Siwi 図 5
+  place: inside                 # ドメインの上に
+  colour: "#FFFFFF"             # 白抜き
+  line: false
+  bold: true
+  on_map: false
+
+map: null
+condensed: null
+binder: null

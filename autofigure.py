@@ -21,6 +21,8 @@ Opens a new tab per figure in CueMol3 (which needs Command line access: run
   marked, and the two side by side; domain names, when the domain table's are short, on front.png),
   condensed.png and condensed_site.png (look at, when the model holds a membrane: 30 or more of one kind of molecule),
   the scenes as .qsc with the styles embedded, and the domain table.
+What each look does is its recipe, recipes/<look>.yaml (recipe.py show <look>; docs/recipes.md); --look also takes
+the path of a recipe of your own (recipe.py new mine --from he --variant).
 Views: the long axis upright and the widest side to the front; the close-up looks at the
 ligand from where the least protein is in the way. --flip turns the model upside down.
 """
@@ -35,41 +37,26 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 import autocolor as ac
+import recipe
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOOKS = {  # template folder; overall, close-up, surface presets; palette; H-bond, dots, overall edge styles; slab depth;
-         # renderer types of the chain and of the ligands in the overall and surface presets
-    'pastel': ('ns', 'NsPastelRendPreset', 'NsPastelSiteRendPreset', 'NsVividSurfRendPreset', 'nspastel',
-               'NsCyanAtomIntr', 'NsDisorder', ' EgLineNs', None, 'cartoon', 'ballstick'),
-    'vivid': ('ns', 'NsVividRendPreset', 'NsVividSiteRendPreset', 'NsVividSurfRendPreset', 'nsvivid',
-              'NsGreenAtomIntr', 'NsDisorder', '', None, 'cartoon', 'ballstick'),
-    'bk': ('bk', 'BkRendPreset', 'BkSiteRendPreset', 'BkSurfRendPreset', 'bkpastel',
-              'BkAtomIntr', 'BkDisorder', ' EgLineBk', 2.5, 'cartoon', 'ballstick'),  # a deep slab: the far side fades only a little
-    'at': ('at', 'AtRendPreset', 'AtSiteRendPreset', 'AtSurfRendPreset', 'atmain',
-           'AtAtomIntr', 'AtDisorder', ' EgLineAt', None, 'ribbon', 'cpk'),
-    'he': ('he', 'HeRendPreset', 'HeSiteRendPreset', 'HeSurfRendPreset', 'hemain',
-           'HeAtomIntr', 'HeDisorder', ' EgLineHe', None, 'ribbon', 'ballstick'),
-}
-# per look: commands for the overall views only (HE: loops as white tubes), and the weight of the residue labels
-OVERALL_EXTRA = {'he': ['add_paint m, "(protein & !helix & !sheet)", hemain_9, object']}
-LABEL_WEIGHT = {'he': 'normal'}
-LABEL_SIZE = {'he': 46}
-LABEL_BOX = {'he': (0.10, 0.045)}  # label size measured in the pictures where the font size alone misleads
-LABEL_FONT = {'he': 'Arial'}
-ONE_LETTER = {'he'}  # residue labels as Y116 rather than Tyr116
+# What each look does (styles, labels, close-ups, pocket and map figures...) is its recipe: recipes/<look>.yaml,
+# read by recipe.py (docs/recipes.md). R is the recipe of this run.
+R = None
 
 
-def label_style(look, rend='lab'):
+def label_style(rend='lab'):
     """Label renderers take no named style: black with a white rim, set one by one."""
-    font = [('font_name', LABEL_FONT[look])] if look in LABEL_FONT else []  # otherwise CueMol's default font
+    lb = R.labels
+    font = [('font_name', lb.font)] if lb.font else []  # otherwise CueMol's default font
     return [f'set m/{rend}.{k}, {v}' for k, v in [
-        ('color', '#000000'), ('font_size', LABEL_SIZE.get(look, 14)), ('font_weight', LABEL_WEIGHT.get(look, 'bold')),
+        ('color', '#000000'), ('font_size', lb.size), ('font_weight', lb.weight),
         *font, ('outline_color', '#FFFFFF'), ('outline_width', 2.5), ('label_on_top', 'true')]]
 
 
-def res_label(look, res, num, sup=''):
+def res_label(res, num, sup=''):
     """Residue label; sup: a superscript after it (a GPCR's generic number)."""
-    return (f'{ONE.get(res, res)}{num}' if look in ONE_LETTER else f'{res.capitalize()}{num}') + sup
+    return (f'{ONE.get(res, res)}{num}' if R.labels.one_letter else f'{res.capitalize()}{num}') + sup
 
 
 def label_width(text):
@@ -77,40 +64,7 @@ def label_width(text):
     return sum(0.6 if ch in SUP_CHARS else 1 for ch in text)
 
 
-CUT_FRONT = {'he'}  # close-ups without the ribbon in front of the ligand (whole turns of it), as in their papers
-SLAB_PAD = {'he': 10}  # close-ups: depth beyond the atoms drawn (more: the far side fades less)
-# HE: grey bars at the membrane's boundaries beside the protein, a view from above the membrane with the
-# transmembrane helices numbered, residues bonded to the ligand as sticks, and bridging waters in the close-up
-MEMBRANE_FIGS = {'he'}
-WATERS = {'he': 'HeSmallCPK HeWaterCPKColoring EgLineHeSite',  # ns: red balls (Siwi, IS621 close-ups)
-          'pastel': 'NsSmallCPK DefaultCPKColoring EgLineNsSite', 'vivid': 'NsSmallCPK DefaultCPKColoring'}
-LINKED = {'he': 'HeBallStick HeCPKColoring EgLineHe'}
-# HE (after the GPCR paper): residue labels with the Ballesteros-Weinstein number as a superscript (from GPCRdb, by
-# PDB ID), the ligand named in its own colour, and pocket.png: the receptor with the ligand as balls, seen as the
-# close-up is, with a dashed box where the close-up is; pocket_site.png puts the two side by side
-GPCR = set(LOOKS)  # GPCRs in any look: Ballesteros-Weinstein numbers, the extracellular side up
-# pocket.png and pocket_site.png, after each look's papers: balls, the ligand's own style (None: as the overall view
-# draws it); receptor, only the chains by the ligand; mark, how the close-up's place is shown (dashed: dashed box,
-# box: black box, circle: red circle); join, dashed lines from it to the close-up; frame round the close-up
-# (dashed, line, None); name, the ligand's name with a line to it
-POCKET = {
-    'he': dict(balls='HeCPK HeLigandCPKColoring EgLineHe', receptor=True, mark='dashed', join=True, frame='dashed', name=True),
-    'at': dict(balls=None, receptor=False, mark='box', join=False, frame=None, name=False),  # ATP13A2 Fig 3A-B
-    'pastel': dict(balls=None, receptor=False, mark='circle', join=False, frame='line', name=False),  # IS621 Fig 3a-c
-    'vivid': dict(balls=None, receptor=False, mark='circle', join=False, frame='line', name=False),
-}
-LIGAND_NAME = {'he': 'colour', 'pastel': 'colour', 'vivid': 'colour', 'at': 'black'}  # the ligand's name in the close-up
-# names of the domains on the overall views (names of 16 characters at most from the domain table; edit it to
-# shorten them): outside the molecule in the domain's colour (he: GPCR Fig 1) or black with a line (at: ATP13A2
-# Fig 3A), or white on the domain (ns: Siwi Fig 5)
-DOMAIN_LABELS = {
-    'he': dict(place='outside', colour='domain', line=False, bold=False),
-    'at': dict(place='outside', colour='#000000', line=True, bold=False),
-    'pastel': dict(place='inside', colour='#FFFFFF', line=False, bold=True),
-    'vivid': dict(place='inside', colour='#FFFFFF', line=False, bold=True),
-}
 FONT_BOLD = '/usr/share/fonts/truetype/msttcorefonts/arialbd.ttf'
-HB_CUT = {'he': 3.5}  # hydrogen bonds of side-chain-only close-ups (otherwise 3.3 A)
 SUP = str.maketrans('0123456789.ECLIH', '⁰¹²³⁴⁵⁶⁷⁸⁹·ᴱᶜᴸᴵᴴ')
 SUP_CHARS = set('⁰¹²³⁴⁵⁶⁷⁸⁹·ᴱᶜᴸᴵᴴ')
 FONT_FILE = '/usr/share/fonts/truetype/msttcorefonts/Arial.ttf'  # for the labels drawn on the pictures, if there
@@ -638,7 +592,6 @@ def domain_atoms(rows, chains, folder):
 
 # ---------- condensed systems: a protein in its membrane ----------
 
-CONDENSED = {'at': ('AtCondensedRendPreset', 'AtThickBallStick AtCPKColoring EgLineAtThick')}
 STICK_MAX = 14
 ANCHOR = {'ARG', 'LYS', 'HIS', 'TRP', 'TYR', 'PHE'}  # residues that hold on to the lipid head groups, picked first
 ONE = dict(zip('ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL'.split(), 'ARNDCQEGHILKMFPSTWYV'))
@@ -706,14 +659,6 @@ def condensed_view(m, sticks, prot):
 
 # ---------- cryo-EM maps (CCP4 / MRC) ----------
 
-MAPS = {'at': ('AtIsoSurf', 'AtContour'), 'he': ('HeIsoSurf', 'HeContour')}  # looks with map styles: surface, mesh
-MAP_REST = {'he': 'HeRestIsoSurf'}  # looks that show the density the model leaves out, grey
-# close-ups with side chains only (the residues whose side chain is nearest the ligand, at most SIDE_MAX; no
-# main-chain contacts; hydrogen bonds up to 3.3 A) and the ligand on its own renderer with these styles
-SIDE_ONLY = {'at': 'AtLigandBallStick AtLigandCPKColoring EgLineAtSite', 'he': 'HeBallStick HeLigandCPKColoring EgLineHeSite'}
-SIDE_MAX = 12
-SIDE_MAX_LOOK = {'he': 9}  # their close-ups name eight or so residues
-MESH_APART = {'he'}  # the mesh in a picture of its own (site_map.png), the close-up as in the paper without it
 MAIN = ('N', 'C', 'O', 'CA')
 MRC_MODES = {0: '<i1', 1: '<i2', 2: '<f4', 6: '<u2', 12: '<f2'}
 
@@ -814,7 +759,8 @@ def main():
     global OUT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model')
-    ap.add_argument('--look', choices=LOOKS, default='pastel')
+    ap.add_argument('--look', default='pastel', help=f'a recipe: {", ".join(recipe.names())} (recipes/), or the path of '
+                    'a recipe file of your own (recipe.py new; docs/recipes.md)')
     ap.add_argument('--palette')
     ap.add_argument('--by', choices=('auto', 'coords', 'chain', 'pfam', 'gradient'),
                     help='auto: domains from CATH, SCOP or TED by PDB ID, else from the coordinates (default, except for bk: '
@@ -838,14 +784,22 @@ def main():
                     '(default: those holding on to the lipid head groups)')
     ap.add_argument('-o', '--outdir')
     a = ap.parse_args()
-    folder, over, close, surf, pal, hb, disorder, edge, depth, chain, balls = LOOKS[a.look]
-    if a.binder and (a.look != 'bk' or a.domains or a.by):
-        sys.exit('--binder goes with --look bk, without --by and --domains')
+    global R
+    R = recipe.load(a.look)
+    folder, pal, hb, disorder, depth = R.folder, R.palette, R.styles.hbond, R.styles.disorder, R.overall.depth
+    over, close, surf = R.presets.overall, R.presets.close_up, R.presets.surface
+    chain, balls = R.renderers.chain, R.renderers.ligand
+    edge = f' {R.styles.edge}' if R.styles.edge else ''
+    cu = R.close_up
+    if R.palette_roles:  # a palette autocolor.py does not know
+        ac.ROLES[R.palette] = tuple(R.palette_roles[k] for k in ('protein', 'nucleic', 'ligand'))
+    if a.binder and (not R.binder or a.domains or a.by):
+        sys.exit('--binder goes with a look with binder colours (bk), without --by and --domains')
     if a.hotspot and not a.binder:
         sys.exit('--hotspot needs --binder')
     pal = a.palette or pal
-    if a.map and a.look not in MAPS:
-        sys.exit(f'--map goes with --look {" or ".join(MAPS)}')
+    if a.map and not R.map:
+        sys.exit(f'--map goes with a look with map styles: {" or ".join(n for n in recipe.names() if recipe.load(n).map)}')
     name = os.path.splitext(os.path.basename(a.model))[0]
     OUT = os.path.abspath(a.outdir or name + '_fig')
     os.makedirs(OUT, exist_ok=True)
@@ -863,22 +817,23 @@ def main():
     binder = [c.strip() for c in a.binder.split(',')] if a.binder else []
     if set(binder) - set(prot) or (binder and not set(prot) - set(binder)):
         sys.exit(f'--binder {a.binder}: give some, not all, of the protein chains {",".join(prot)}')
-    by = a.by or ('auto' if a.look != 'bk' else 'chain' if binder or len(prot) > 1 else 'gradient')
+    by = a.by or (R.colouring.default_by_multichain if R.colouring.default_by_multichain and (binder or len(prot) > 1)
+                  else R.colouring.default_by)
     if a.domains:
         rows = ac.read_tsv(a.domains)
     else:
         rows = ac.table(chains, by, a.id or ac.entry_id(model), a.search) + ac.ligand_rows(het)
         for r in rows:
             if binder and r['kind'] == 'protein':
-                r['color'] = 'bkpastel_1' if r['chain'] in binder else 'bkpastel_8'
+                r['color'] = R.binder.binder if r['chain'] in binder else R.binder.target
         if a.hotspot:
-            rows.append(dict(chain='-', sel=a.hotspot, name='hotspot', kind='hotspot', key='hotspot', color='bkpastel_9'))  # the last paint wins
+            rows.append(dict(chain='-', sel=a.hotspot, name='hotspot', kind='hotspot', key='hotspot', color=R.binder.hotspot))  # the last paint wins
         ac.assign(rows, pal)
         ac.write_tsv(rows, f'{OUT}/{name}_domains.tsv')
     for r in rows:
         print(f"  {r['chain']:<3}{r['name'][:40]:<41}{r['color']:<14}{r.get('sel') or ac.fmt(r['ranges'])}")
 
-    sup, tm1 = gpcr_numbers(a.id or ac.entry_id(model), chains) if a.look in GPCR else ({}, [])
+    sup, tm1 = gpcr_numbers(a.id or ac.entry_id(model), chains) if R.gpcr_numbers else ({}, [])
     xyz = np.vstack([c['xyz'] for c in chains.values()])
     ax = np.linalg.svd(xyz - xyz.mean(0), full_matrices=False)[2]
     y, x = ax[0], ax[1]
@@ -930,22 +885,22 @@ def main():
         [r['name'] for r in ac.ligand_rows(het) if r['key'] != 'rest']
     lig = max(cand, key=lambda n: len(het[n][0])) if cand else None
     linked = []
-    if a.look in LINKED and lig:  # residues bonded to the ligand (a retinal's lysine), as sticks
+    if R.overall.linked and lig:  # residues bonded to the ligand (a retinal's lysine), as sticks
         lp = np.array([p for x in het[lig] for p in x.values()])
         linked = [f'(chain {ch} and resid {num})' for (ch, kind), k in chains.items() if kind == 'protein'
                   for num, at in zip(k['num'], k['atoms'])
                   if np.linalg.norm(lp[:, None] - np.array(list(at.values()))[None], axis=2).min() < 2.0]
     link = [f'create_renderer m, ballstick, link, "(({" or ".join(linked)}) and !elem H and !name N,C,O)"',
-            f'set_renderer_styles m/link, {LINKED[a.look]}'] if linked else []
-    scene('overall', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + OVERALL_EXTRA.get(a.look, []) + link)
-    bars = 14 if a.look in MEMBRANE_FIGS and normal is not None else 0  # room for the membrane's bars
+            f'set_renderer_styles m/link, {R.overall.linked}'] if linked else []
+    scene('overall', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + list(R.overall.extra) + link)
+    bars = 14 if R.membrane_figures and normal is not None else 0  # room for the membrane's bars
     f_side, f_front = framing(xyz, side, w / h, depth, bars), framing(xyz, m, w / h, depth, bars)
     shot('side', view(side, *f_side), (w, h))
     shot('front', view(m, *f_front), (w, h))
     save('overall')
-    doms = domain_atoms(rows, chains, folder) if a.look in DOMAIN_LABELS and not a.no_labels else []
+    doms = domain_atoms(rows, chains, folder) if R.domain_labels and not a.no_labels else []
     bar_boxes = []
-    if a.look in MEMBRANE_FIGS and normal is not None:
+    if R.membrane_figures and normal is not None:
         heavy = np.array([p for (ch, kind), k in chains.items() if kind == 'protein' for at in k['atoms'] for p in at.values()])
         membrane_bars(f'{OUT}/side.png', heavy, side, centre, normal, f_side)
         bar_boxes = membrane_bars(f'{OUT}/front.png', heavy, m, centre, normal, f_front)
@@ -957,11 +912,11 @@ def main():
         if tms and not a.no_labels:
             ends = tm_label_sites(tms, top, framing(xyz, top, 1)[1])
             cli(*[f'set_atom_labels m, "chain {ch} and resid {n} and name CA", "TM{i}", tm' for i, (ch, n) in enumerate(ends, 1)],
-                *label_style(a.look, 'tm'), script=True)
+                *label_style('tm'), script=True)
         shot('top', overall(xyz, top, 1, depth), (w, w))
         print(f'  membrane: bars at +-15 A in side.png and front.png; top.png with {len(tms)} transmembrane helices')
     if doms:  # (after the bars, which would cover them)
-        domain_labels(f'{OUT}/front.png', doms, xyz, m, f_front, DOMAIN_LABELS[a.look], bar_boxes)
+        domain_labels(f'{OUT}/front.png', doms, xyz, m, f_front, R.domain_labels, bar_boxes)
         print('  domain names on front.png:', ', '.join(n for n, *_ in doms))
     extra = [hide % group(surf)] if grey else []
     if binder:
@@ -979,23 +934,23 @@ def main():
                          [p for n, mols in het.items() if n not in grey for x in mols for p in x.values()])
         mp, site_map, level, mesh_level, sigma, left = prepare_map(
             os.path.abspath(a.map), f'{OUT}/{name}', heavy, np.array(list(het[lig][0].values())) if lig else None,
-            a.mesh_sigma, a.map_level, 0.4, drawn if a.look in MAP_REST else None)
+            a.mesh_sigma, a.map_level, 0.4, drawn if R.map.rest else None)
         print(f'  map: surface at {level:.4g}, mesh at {mesh_level:.4g} ({a.mesh_sigma} x sd {sigma:.3g})')
-        isosurf, contour = MAPS[a.look]
+        isosurf, contour = R.map.surface, R.map.mesh
         # the surface takes the colours of the molecule and is cut to 3 A around it; ambient occlusion as in the papers
         scene('map', over, ['hide m/*', f'load_ccp4 {mp}, isosurf, null, em, iso, null, false',
                             f'set_renderer_styles em/iso, {isosurf}', 'set em/iso.region_mode, full', f'set em/iso.level, {level:.6g}',
                             'set em/iso.target, m', 'set em/iso.bndry_molname, m', 'set aoEnabled, true']
               + ([f'set em/iso.bndry_sel, "(!{ac.resn(grey)})"'] if grey else [])
-              + ([f'load_ccp4 {left}, isosurf, null, emr, rest, null, false', f'set_renderer_styles emr/rest, {MAP_REST[a.look]}',
+              + ([f'load_ccp4 {left}, isosurf, null, emr, rest, null, false', f'set_renderer_styles emr/rest, {R.map.rest}',
                   'set emr/rest.region_mode, full', f'set emr/rest.level, {level:.6g}'] if left else []))
         shot('map', overall(xyz, m, w / h, depth), (w, h))
         save('map')
-        if doms and a.look == 'he':  # the GPCR paper names the parts of its maps
-            domain_labels(f'{OUT}/map.png', doms, xyz, m, framing(xyz, m, w / h, depth), DOMAIN_LABELS[a.look])
+        if doms and R.domain_labels.on_map:  # (he: the GPCR paper names the parts of its maps)
+            domain_labels(f'{OUT}/map.png', doms, xyz, m, framing(xyz, m, w / h, depth), R.domain_labels)
 
-    if system and a.look in CONDENSED:
-        preset, thick = CONDENSED[a.look]
+    if system and R.condensed:
+        preset, thick = R.condensed.preset, R.condensed.sticks
         res = parse_residues(a.sticks, chains) if a.sticks else \
             lipid_contacts(chains, np.array([p for n in system for x in het[n] for k, p in x.items() if k[0] in 'NOP']))
         pick = ' or '.join(f'(chain {ch} and resid {num})' for ch, num, _, _ in res) or 'none'
@@ -1045,7 +1000,7 @@ def main():
     for (ch, kind), k in chains.items():
         for num, res, atoms in zip(k['num'], k['name'], k['atoms']):
             d = {n: np.linalg.norm(pts - p, axis=1).min() for n, p in atoms.items()}
-            if a.look in SIDE_ONLY:
+            if cu.side_chains_only:
                 dist = min((v for n, v in d.items() if n not in MAIN), default=9)
                 if kind == 'protein' and dist < 4:
                     side.append((dist, ch, num, res, atoms))
@@ -1054,7 +1009,7 @@ def main():
                 near.setdefault((ch, main), []).append(num)
                 label.append((ch, num, res, atoms))
     sticks, polar, side_polar = [], [], []
-    for _, ch, num, res, atoms in sorted(side, key=lambda x: x[0])[:SIDE_MAX_LOOK.get(a.look, SIDE_MAX)]:
+    for _, ch, num, res, atoms in sorted(side, key=lambda x: x[0])[:cu.max_residues]:
         near.setdefault((ch, False), []).append(num)
         label.append((ch, num, res, atoms))
         side_polar += [p for n, p in atoms.items() if n[0] in 'NO' and n not in MAIN]
@@ -1064,49 +1019,55 @@ def main():
     sv, c = site_view(pts, np.vstack([list(d.values()) for k in chains.values() for d in k['atoms']]),
                       sticks or None, np.array(polar) if polar else None,
                       m[1] if normal is not None else None)
-    texts = {(ch, num): res_label(a.look, res, num, sup.get((ch, num), '')) for ch, num, res, _ in label}
-    label = place_labels(label, pts, sv, c, a.site_zoom, 10 if a.look in SIDE_ONLY else 3, LABEL_SIZE.get(a.look, 14),
-                         box=LABEL_BOX.get(a.look),  # measured boxes are for 4 characters: longer labels wider
-                         widths=[label_width(texts[ch, num]) for ch, num, *_ in label] if a.look in LABEL_BOX else None)
+    texts = {(ch, num): res_label(res, num, sup.get((ch, num), '')) for ch, num, res, _ in label}
+    drawn_res = list(label)  # (chain, number, name, atoms) of the residues drawn; label becomes their label sites
+    label = place_labels(label, pts, sv, c, a.site_zoom, 10 if cu.side_chains_only else 3, R.labels.size,
+                         box=tuple(R.labels.box) if R.labels.box else None,  # measured boxes are for 4 characters: longer labels wider
+                         widths=[label_width(texts[ch, num]) for ch, num, *_ in label] if R.labels.box else None)
     here = f'chain {mol.chain} and resid {mol.num} and {ac.resn([lig])}'
     sel = [f'({here})'] + [f"(chain {ch} and resid {','.join(map(str, ns))}" + ('' if main else ' and !(name C,O or (name N and !resn PRO))') + ')'
                            for (ch, main), ns in near.items()]
     g = group(close)
     hbonds = []  # each pair of commands on its own: CueMol stops with an error when it finds no hydrogen bond
-    if a.look in SIDE_ONLY:  # the ligand thin, on a renderer of its own; hydrogen bonds to the side chains drawn
+    if not cu.side_chains_only:  # polar atoms of the residues drawn: side chains, and the main chain where it touches
+        mains = {(ch, n) for (ch, main), ns in near.items() if main for n in ns}
+        side_polar = [p for ch, num, res, atoms in drawn_res for n, p in atoms.items()
+                      if n[0] in 'NO' and (n not in MAIN or (ch, num) in mains)]
+    waters = []
+    if cu.waters:  # waters that bridge two polar atoms of the ligand and the residues drawn, at most 6
+        pol = np.array([p for n, p in mol.items() if n[0] in 'NO'] + side_polar)
+        for ch, num, _, res, atom, p in ac._atoms(model):
+            if res in ac.WATER and atom[0] == 'O' and len(pol):
+                d = np.linalg.norm(pol - p, axis=1)
+                if (d < 3.3).sum() >= 2:
+                    waters.append((np.linalg.norm(pts - p, axis=1).min(), ch, num, res))
+        waters = [f'(chain {ch} and resid {num} and {ac.resn([res])})' for _, ch, num, res in sorted(waters)[:6]]
+    if cu.side_chains_only:  # the ligand thin, on a renderer of its own; hydrogen bonds to the side chains drawn
         partner = '(' + ' or '.join(sel[1:]) + ') and !elem H' if sel[1:] else 'none'
-        waters = []
-        if a.look in WATERS:  # waters that bridge two polar atoms of the ligand and the side chains drawn, at most 6
-            pol = np.array([p for n, p in mol.items() if n[0] in 'NO'] + side_polar)
-            for ch, num, _, res, atom, p in ac._atoms(model):
-                if res in ac.WATER and atom[0] == 'O' and len(pol):
-                    d = np.linalg.norm(pol - p, axis=1)
-                    if (d < 3.3).sum() >= 2:
-                        waters.append((np.linalg.norm(pts - p, axis=1).min(), ch, num, res))
-            waters = [f'(chain {ch} and resid {num} and {ac.resn([res])})' for _, ch, num, res in sorted(waters)[:6]]
         extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel[1:]) or "none"}) and !elem H)"',
-                 f'create_renderer m, ballstick, lig, "(({here}) and !elem H)"', f'set_renderer_styles m/lig, {SIDE_ONLY[a.look]}']
-        if waters:
-            ws = ' or '.join(waters)
-            extra += [f'create_renderer m, cpk, wat, "({ws})"', f'set_renderer_styles m/wat, {WATERS[a.look]}']
-            hbonds.append([f'analyze_interactions m, "({ws})", 3.3, null, null, null, hbw, null, "(({here}) or ({partner}) or ({ws}))"',
-                           f'set_renderer_styles m/hbw, {hb}'])
-        hbonds.insert(0, [f'analyze_interactions m, "{here}", {HB_CUT.get(a.look, 3.3)}, null, null, null, hb, null, "({partner})"', f'set_renderer_styles m/hb, {hb}'])
+                 f'create_renderer m, ballstick, lig, "(({here}) and !elem H)"', f'set_renderer_styles m/lig, {cu.ligand_style}']
+        hbonds.append([f'analyze_interactions m, "{here}", {cu.hbond_cutoff}, null, null, null, hb, null, "({partner})"', f'set_renderer_styles m/hb, {hb}'])
     else:
+        partner = 'protein'
         extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel)}) and !elem H)"']
-        hbonds.append([f'analyze_interactions m, "{here}", 3.5, null, null, null, hb, null, protein', f'set_renderer_styles m/hb, {hb}'])
+        hbonds.append([f'analyze_interactions m, "{here}", {cu.hbond_cutoff}, null, null, null, hb, null, protein', f'set_renderer_styles m/hb, {hb}'])
+    if waters:  # the waters as small balls, and their hydrogen bonds
+        ws = ' or '.join(waters)
+        extra += [f'create_renderer m, cpk, wat, "({ws})"', f'set_renderer_styles m/wat, {cu.waters}']
+        hbonds.append([f'analyze_interactions m, "({ws})", 3.3, null, null, null, hbw, null, "(({here}) or ({partner}) or ({ws}))"',
+                       f'set_renderer_styles m/hbw, {hb}'])
     if not a.no_labels:
         extra += [f'set_atom_labels m, "chain {ch} and resid {num} and name {tip}", "{texts[ch, num]}", lab'
                   for ch, num, res, tip in label]
-        extra += label_style(a.look)
-        if a.look in LIGAND_NAME:  # the ligand's name, in its own colour or black
-            colour = lig_colour if LIGAND_NAME[a.look] == 'colour' else '#000000'
+        extra += label_style()
+        if cu.ligand_name:  # the ligand's name, in its own colour or in the one given
+            colour = lig_colour if cu.ligand_name == 'colour' else cu.ligand_name
             at_xyz = {(ch, n): at for (ch, kind), k in chains.items() for n, at in zip(k['num'], k['atoms'])}
             spots = [(at_xyz[ch, num][tip] - c) @ sv[:2].T for ch, num, _, tip in label]
-            f = LABEL_SIZE.get(a.look, 14)
-            box = LABEL_BOX.get(a.look, (0.065 * f / 14 * 4 / 6, 0.025 * f / 14))  # the default box is for Tyr251
+            f = R.labels.size
+            box = tuple(R.labels.box) if R.labels.box else (0.065 * f / 14 * 4 / 6, 0.025 * f / 14)  # the default box is for Tyr251
             tip = ligand_label_site(mol, spots, sv, c, a.site_zoom, box, lig_name)
-            extra += [f'set_atom_labels m, "({here}) and name {tip}", "{lig_name}", ligl', *label_style(a.look, 'ligl'),
+            extra += [f'set_atom_labels m, "({here}) and name {tip}", "{lig_name}", ligl', *label_style('ligl'),
                       f'set m/ligl.color, {colour}']
     print(f'  close-up: {lig} {mol.chain}{mol.num};', ' '.join(texts[ch, n] for ch, n, _, _ in label))
     mesh = []
@@ -1114,9 +1075,9 @@ def main():
         mesh += [f'load_ccp4 {site_map}, contour, null, em, mesh, null, false', f'set_renderer_styles em/mesh, {contour}',
                   'set em/mesh.region_mode, full', f'set em/mesh.level, {mesh_level:.6g}', 'set em/mesh.bndry_molname, m',
                   f'set em/mesh.bndry_sel, "({here})"']
-        if a.look not in MESH_APART:
+        if not R.map.mesh_apart:
             extra, mesh = extra + mesh, []
-    if a.look in CUT_FRONT:  # residues whose CA is nearer the viewer than the ligand and over it on screen, +-4 along the chain
+    if cu.cut_front:  # residues whose CA is nearer the viewer than the ligand and over it on screen, +-4 along the chain
         flat_lig = (pts - c) @ sv.T
         cut = []
         for (ch, kind), k in chains.items():
@@ -1138,35 +1099,35 @@ def main():
             print('  no hydrogen bonds found by', cmds[0].split(',')[0], cmds[0].split('"')[1][:40])
     slab = 40
     if sticks:  # only as deep as the ligand and the side chains drawn: no ribbon in front of them
-        slab = max(16, round(2 * (np.abs((np.vstack([pts] + sticks) - c) @ sv[2]).max() + SLAB_PAD.get(a.look, 3))))
+        slab = max(16, round(2 * (np.abs((np.vstack([pts] + sticks) - c) @ sv[2]).max() + cu.slab_pad)))
     shot('site', view(sv, c, a.site_zoom, slab), (w, w * 9 // 10))
     if mesh:
         cli(*mesh, script=True)
         shot('site_map', view(sv, c, a.site_zoom, slab), (w, w * 9 // 10))
     save('site')
 
-    if a.look in POCKET:  # the molecule (he: only the chains by the ligand) seen as the close-up is
-        cfg = POCKET[a.look]
+    if R.pocket:  # the molecule (he: only the chains by the ligand) seen as the close-up is
+        cfg = R.pocket
         rec = (sorted({ch for ch, *_ in label}) or [mol.chain]) if cfg['receptor'] else [ch for ch, kind in chains if kind == 'protein']
         rec_xyz = np.array([p for (ch, kind), k in chains.items() if kind == 'protein' and ch in rec for at in k['atoms'] for p in at.values()])
         g = group(over)
         if cfg['receptor']:
-            scene('pocket', over, OVERALL_EXTRA.get(a.look, []) + link + [
+            scene('pocket', over, list(R.overall.extra) + link + [
                 f'set_renderer_selection m/{g}{chain}, "(protein and chain {",".join(rec)})"',
                 f'set_renderer_selection m/{g}{balls}, "none"', f'set_renderer_selection m/{g}cpk, "none"',
                 f'create_renderer m, cpk, ball, "(({here}) and !elem H)"', f'set_renderer_styles m/ball, {cfg["balls"]}',
                 'create_renderer m, disorder, dots', f'set m/dots.target, {g}{chain}', f'set_renderer_styles m/dots, {disorder} DefaultHSCPaint{edge}'])
         else:  # as the overall view
-            scene('pocket', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + OVERALL_EXTRA.get(a.look, []) + link)
+            scene('pocket', over, (dots if any(k[1] == 'protein' for k in chains) else dots[3:]) + list(R.overall.extra) + link)
         H = w * 9 // 10
         v = rec_xyz @ sv.T
         W = int(H * np.clip((np.ptp(v[:, 0]) + 6) / (np.ptp(v[:, 1]) + 6), 0.6, 1.2))
         pc, pz, _ = framing(np.vstack([rec_xyz, c + a.site_zoom / 2 * np.outer([1, -1], sv[1] + sv[0] * 10 / 9)]), sv, W / H)
         shot('pocket', view(sv, pc, pz), (W, H))
         save('pocket')
-        if a.look in DOMAIN_LABELS and not cfg['receptor'] and not a.no_labels:
+        if R.domain_labels and not cfg['receptor'] and not a.no_labels:
             x0, y0, x1, y1 = site_box((W, H), sv, pc, pz, c, a.site_zoom)
-            domain_labels(f'{OUT}/pocket.png', doms, xyz, sv, (pc, pz, None), DOMAIN_LABELS[a.look], [(x0, y0, x1 - x0, y1 - y0)])
+            domain_labels(f'{OUT}/pocket.png', doms, xyz, sv, (pc, pz, None), R.domain_labels, [(x0, y0, x1 - x0, y1 - y0)])
         pocket_figures(OUT, (W, H), sv, pc, pz, c, a.site_zoom, pts, rec_xyz, lig_name, lig_colour, cfg)
         print('wrote', f'{OUT}/pocket_site.png')
 

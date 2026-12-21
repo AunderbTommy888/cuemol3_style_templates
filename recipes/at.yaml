@@ -1,0 +1,75 @@
+# at: ATP13A2 の論文の図に倣う（論文は REFERENCES.md）。
+# autofigure.py --look at がこのレシピで図を作る。キーの意味は docs/recipes.md。
+# 色、線の太さ、リボンの形は at/at_style.xml、背景・光・AO は at/at_scene.txt にある（recipe.py show at で一覧）。
+description: 鮮やかなリボン（ヘリックスの内側は灰色）、細い黒の輪郭線、影なし。cryo-EM マップ、condensed system
+
+folder: at
+palette: atmain                 # 橙、ピンク、黄、赤、青、水色、緑、白、灰
+palette_roles: null
+presets:
+  overall: AtRendPreset
+  close_up: AtSiteRendPreset
+  surface: AtSurfRendPreset
+renderers:
+  chain: ribbon
+  ligand: cpk                   # 全体図のリガンドは球
+styles:
+  hbond: AtAtomIntr             # 黒の破線
+  disorder: AtDisorder
+  edge: EgLineAt
+
+colouring:
+  default_by: auto
+  default_by_multichain: null
+
+overall:
+  depth: null
+  extra: []
+  linked: null
+
+labels:
+  size: 14
+  weight: bold
+  font: null                    # CueMol の既定
+  one_letter: false             # Tyr116
+  box: null
+
+close_up:
+  side_chains_only: true        # 側鎖だけを近い順に 12 個まで
+  ligand_style: AtLigandBallStick AtLigandCPKColoring EgLineAtSite   # リガンドは細い球棒
+  max_residues: 12
+  hbond_cutoff: 3.3
+  cut_front: false
+  slab_pad: 3
+  waters: null
+  ligand_name: "#000000"        # リガンドの名前を黒で
+
+gpcr_numbers: true
+membrane_figures: false
+
+pocket:                         # 図 3A–B
+  balls: null                   # リガンドは全体図のまま
+  receptor: false               # 分子全体
+  mark: box                     # 拡大図の範囲を黒い四角で
+  join: false
+  frame: null
+  name: false
+
+domain_labels:                  # 図 3A
+  place: outside
+  colour: "#000000"
+  line: true                    # 引き出し線
+  bold: false
+  on_map: false
+
+map:                            # --map（EMD-32068 の図）
+  surface: AtIsoSurf            # マップをドメインの色で（AO あり）
+  mesh: AtContour               # 緑のメッシュを site.png に
+  rest: null
+  mesh_apart: false
+
+condensed:                      # 脂質などが 30 分子以上あるモデル: condensed.png（図 7A）
+  preset: AtCondensedRendPreset
+  sticks: AtThickBallStick AtCPKColoring EgLineAtThick
+
+binder: null

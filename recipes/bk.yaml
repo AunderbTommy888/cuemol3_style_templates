@@ -1,0 +1,58 @@
+# bk: PyMOL の出版用設定集 pymol-publication-styles の 1 つに倣う（REFERENCES.md の bk）。
+# autofigure.py --look bk がこのレシピで図を作る。キーの意味は docs/recipes.md。
+# 色、線の太さ、カートゥーンの形は bk/bk_style.xml、背景・光は bk/bk_scene.txt にある（recipe.py show bk で一覧）。
+description: つや消しの淡色、細い濃灰の輪郭線、影なし。N→C のグラデーション、バインダー設計の図
+
+folder: bk
+palette: bkpastel
+palette_roles: null
+presets:
+  overall: BkRendPreset
+  close_up: BkSiteRendPreset
+  surface: BkSurfRendPreset
+renderers:
+  chain: cartoon
+  ligand: ballstick
+styles:
+  hbond: BkAtomIntr
+  disorder: BkDisorder
+  edge: EgLineBk
+
+colouring:
+  default_by: gradient          # タンパク質が 1 本: N 末端→C 末端のグラデーション
+  default_by_multichain: chain  # 2 本以上（と --binder）: 鎖ごと
+
+overall:
+  depth: 2.5                    # 深いスラブ: 奥がほとんど霞まない
+  extra: []
+  linked: null
+
+labels:
+  size: 14
+  weight: bold
+  font: null
+  one_letter: false
+  box: null
+
+close_up:
+  side_chains_only: false
+  ligand_style: null
+  max_residues: 12
+  hbond_cutoff: 3.5
+  cut_front: false
+  slab_pad: 3
+  waters: null
+  ligand_name: null             # リガンドの名前は付けない
+
+gpcr_numbers: true
+membrane_figures: false
+pocket: null                    # 元の設定にない
+domain_labels: null
+
+map: null
+condensed: null
+
+binder:                         # --binder: 標的は砂色のサーフェス、バインダーは藤色のカートゥーン
+  binder: bkpastel_1
+  target: bkpastel_8
+  hotspot: bkpastel_9           # --hotspot の残基は橙

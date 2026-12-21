@@ -1,0 +1,74 @@
+# he: 微生物型ロドプシンと GPCR の論文の図に倣う（論文は REFERENCES.md）。
+# autofigure.py --look he がこのレシピで図を作る。キーの意味は docs/recipes.md。
+# 色、線の太さ、リボンの形は he/he_style.xml、背景・光・AO は he/he_scene.txt にある（recipe.py show he で一覧）。
+description: 平たいリボン、白いループ、黒の輪郭線、影なし。拡大図は太いスティックで手前のリボンを除く
+
+# ---- スタイルの置き場所と名前（he/he_style.xml の中の名前） ----
+folder: he
+palette: hemain                 # 1〜8 タンパク質、9 ループの白、10〜12 リガンド
+palette_roles: null             # null: autocolor.py の ROLES の hemain の行
+presets:
+  overall: HeRendPreset         # front / side / top / pocket / map
+  close_up: HeSiteRendPreset    # site
+  surface: HeSurfRendPreset
+renderers:
+  chain: ribbon                 # プリセットの中のタンパク質のレンダラーの種類
+  ligand: ballstick             # 全体図のリガンドのレンダラーの種類
+styles:
+  hbond: HeAtomIntr             # 水素結合: 黒の破線
+  disorder: HeDisorder          # 欠損ループ: 点の列
+  edge: EgLineHe                # 点の列の輪郭線
+
+colouring:
+  default_by: auto              # ドメインごとの色（1 ドメインのタンパク質は 1 色）
+  default_by_multichain: null
+
+overall:
+  depth: null
+  extra:                        # 全体図だけ: ループを白に（最後に塗る）
+    - add_paint m, "(protein & !helix & !sheet)", hemain_9, object
+  linked: HeBallStick HeCPKColoring EgLineHe   # リガンドと共有結合した残基（レチナールのリシン）もスティックで
+
+labels:                         # 拡大図の残基名
+  size: 46
+  weight: normal
+  font: Arial
+  one_letter: true              # Y116
+  box: [0.10, 0.045]            # 論文の図で測ったラベルの大きさ（画像の幅に対する比、4 文字分）
+
+close_up:
+  side_chains_only: true        # 側鎖だけを近い順に描く
+  ligand_style: HeBallStick HeLigandCPKColoring EgLineHeSite
+  max_residues: 9               # 論文の拡大図は 8 個前後
+  hbond_cutoff: 3.5
+  cut_front: true               # リガンドより手前のリボンを前後 4 残基ずつ除く
+  slab_pad: 10                  # 奥行き: 描いた原子の外に 10 Å（大きいほど奥が霞まない）
+  waters: HeSmallCPK HeWaterCPKColoring EgLineHeSite   # 橋渡しの水: 淡い色の小さい球
+  ligand_name: colour           # リガンドの名前をリガンドの色で
+
+gpcr_numbers: true              # GPCR なら Ballesteros–Weinstein 番号を上付きで、細胞外側を上に
+membrane_figures: true          # 膜タンパク質: 膜の位置の灰色のバー、膜の上から見た top.png（TM1、TM2…）
+
+pocket:                         # pocket.png と pocket_site.png（GPCR の論文の図 2b–c）
+  balls: HeCPK HeLigandCPKColoring EgLineHe   # リガンドは球
+  receptor: true                # リガンドに触れる鎖だけ
+  mark: dashed                  # 拡大図の範囲を点線の四角で
+  join: true                    # 点線で拡大図とつなぐ
+  frame: dashed                 # 拡大図を点線の枠で
+  name: true                    # リガンドの名前を引き出し線で
+
+domain_labels:                  # 全体図のドメイン名（GPCR の論文の図 1）
+  place: outside                # 分子の外に
+  colour: domain                # ドメインの色の字
+  line: false
+  bold: false
+  on_map: true                  # map.png にも
+
+map:                            # --map
+  surface: HeIsoSurf            # マップをモデルの色で
+  mesh: HeContour               # 青紫のメッシュ
+  rest: HeRestIsoSurf           # モデルにない密度を灰色で
+  mesh_apart: true              # メッシュは site_map.png に別に出す（site.png は論文どおりメッシュなし）
+
+condensed: null
+binder: null
