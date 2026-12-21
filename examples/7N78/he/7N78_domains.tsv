@@ -1,0 +1,6 @@
+# chain	ranges	name	color   (edit, then: autocolor.py MODEL --domains THIS_FILE)
+A	34:1168	chain A	hemain_1
+-	resn SPM	SPM	hemain_10
+-	resn Y01	Y01	#BFBFBF
+-	resn PC1	PC1	#BFBFBF
+-	resn LMT	LMT	#BFBFBF

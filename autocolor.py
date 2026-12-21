@@ -55,6 +55,8 @@ WATER = {'HOH', 'WAT', 'DOD', 'TIP', 'TIP3', 'SOL'}
 ROLES = {
     'nspastel': ([4, 2, 1, 3, 5, 6, 7], [8, 4, 2, 3], [8, 2, 1, 3]),
     'nsvivid': ([1, 2, 3, 4, 5, 8, 7], [6, 5, 4, 3], [6, 3, 7, 4]),
+    'atmain': ([1, 3, 4, 5, 2, 6, 7], [6, 1, 3, 7], [8]),
+    'hemain': ([1, 2, 3, 4, 5, 6, 7, 8], [8, 4, 2, 3], [10, 11, 12, 5]),
     'bkpastel': ([1, 2, 3, 4, 5, 6, 10, 11], [4, 5, 10, 6], [7]),
     'bkpaper': ([1, 3, 6, 4, 7, 5, 8], [9, 4, 7], [2]),
     'nscas': ([1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 6, 4], [9, 6, 3, 4]),
@@ -130,6 +132,10 @@ def read_model(path):
     for c in chains.values():
         c['xyz'] = np.array(c['xyz'])
     # A lone amino acid or nucleotide in a chain is a ligand, not a polymer
+    for (ch, kind), c in chains.items():
+        if len(c['num']) <= 3:
+            for num, name, atoms in zip(c['num'], c['name'], c['atoms']):
+                het.setdefault(name, []).append(Het(atoms, ch, num))
     return {k: c for k, c in chains.items() if len(c['num']) > 3}, het
 
 
@@ -626,7 +632,9 @@ def table(chains, by, pdb_id=None, search=False, **kw):
 def ligand_rows(het):
     """Rows for molecules with carbon: each kind its own colour, additives grey. Ions keep the element colour."""
     organic = [n for n, mols in het.items() if any(re.match(r'C(?![a-z])', a) for a in mols[0]) and len(mols[0]) > 1]
-    return [dict(chain='-', sel=f'resn {n}', name=n, kind='ligand', key='rest' if n in ADDITIVE else ('lig', n)) for n in organic]
+    # additives and the molecules of a simulated system (ten or more copies, e.g. lipids) share the grey
+    return [dict(chain='-', sel=f'resn {n}', name=n, kind='ligand', key='rest' if n in ADDITIVE or len(het[n]) >= 10 else ('lig', n))
+            for n in organic]
 
 
 def palette_size(palette):
@@ -736,7 +744,7 @@ def main():
     ap.add_argument('--id', help='PDB ID or UniProt accession to look up, of the protein or a relative (default: from the file)')
     ap.add_argument('--search', action='store_true', help='look up by sequence if the ID gives nothing (sends the sequence to CATH and RCSB)')
     ap.add_argument('--domains', help='domain table (.tsv) to use instead of searching')
-    ap.add_argument('--palette', default='nspastel', help='nspastel, nsvivid, nscas, bkpastel, bkpaper, or another template\'s')
+    ap.add_argument('--palette', default='nspastel', help='nspastel, nsvivid, nscas, atmain, bkpastel, bkpaper, or another template\'s')
     ap.add_argument('--object', help='name of the molecule in CueMol (default: the file name without extension)')
     ap.add_argument('--apply', metavar='NAME', help='paint this object of the running CueMol3 now')
     ap.add_argument('--cut', type=float, default=CUT, help=f'larger = more domains (default {CUT})')

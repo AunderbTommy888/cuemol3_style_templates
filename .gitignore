@@ -4,3 +4,6 @@ local/
 
 __pycache__/
 *_fig/
+
+# Maps written by autofigure.py --map (the .qsc scenes keep their own copy)
+*.mrc

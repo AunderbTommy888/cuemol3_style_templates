@@ -1,0 +1,7 @@
+# Scene settings of the HE figures (a style cannot hold these): flat light, no ambient occlusion.
+# In the CueMol console:  run /path/to/cuemol3_style_templates/he/he_scene.txt
+set bgcolor, white
+set aoEnabled, false
+set lightBrightness, 1.0
+set aa_method, fxaa
+set aaJitterLevel, 3

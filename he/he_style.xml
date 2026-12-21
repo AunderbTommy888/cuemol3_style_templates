@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  HE: figure styles modelled on published CueMol figures of microbial rhodopsins (papers: ../REFERENCES.md).
+
+    overall    flat ribbons in one colour per protein, the inside of the helices the same colour; loops as white tubes;
+               thin black outline; the ligand as thick sticks in a contrasting colour
+    close-up   opaque ribbons; side chains as thick sticks in the ribbon's colour, N blue, O red, each bond half and half;
+               black outline; black dashed hydrogen bonds; waters as small pale balls
+    maps       HeContour: blue-violet mesh
+
+  Scene settings (background, lighting, anti-aliasing) cannot live in a style: see he_scene.txt.
+  The papers fade the far side into white in some panels: in CueMol that is a narrow slab (set_view).
+-->
+<styles id="he">
+
+  <!-- ===== Shapes ===== -->
+
+  <!-- Flat ribbon, rectangular in section; the inner side of the helices only shaded, not recoloured -->
+  <style id="HeRibbon" type="renderer" desc="HE" axialdetail="12" smoothcolor="true" helix_usebackcol="false">
+    <helix type="rectangle" tuber="5" width="0.3"/>
+    <helixhead type="smooth"/>
+    <helixtail type="smooth"/>
+    <sheet type="rectangle" tuber="6" width="0.3"/>
+    <sheethead type="arrow"/>
+    <sheettail type="smooth"/>
+    <coil type="elliptical" width="0.4" tuber="1"/>
+  </style>
+
+  <!-- Nucleic acid: round backbone with one rod per base (pair) -->
+  <style id="HeNucl" type="renderer" desc="HE" axialdetail="12" defaultcolor="$molcol"
+    base_type="basepair" base_size="0.4" base_thick="0.4" base_detail="8" show_basepair="true">
+    <section type="elliptical" width="0.5" tuber="1"/>
+  </style>
+
+  <!-- Sticks: side chains and ligands the same thickness, about a third of the helix ribbon's width -->
+  <style id="HeBallStick" type="renderer" desc="HE stick" bondw="0.25" sphr="0.25" detail="16" ring="false"/>
+  <!-- The ligand of the overall view, thicker so that it shows among the helices -->
+  <style id="HeThickBallStick" type="renderer" desc="HE thick stick" bondw="0.4" sphr="0.4" detail="16" ring="false"/>
+
+  <!-- Ions and waters as small balls -->
+  <style id="HeSmallCPK" type="renderer" desc="HE small ball" detail="16"
+    vdwr_N="0.4" vdwr_O="0.4" vdwr_S="0.4" vdwr_P="0.4" vdwr_X="0.4"/>
+
+  <!-- Dashed lines: hydrogen bonds (black) and distances (magenta) -->
+  <style id="HeAtomIntr" type="renderer" desc="HE H-bond (black)" color="#000000"
+    mode="fancy" showlabel="false" width="0.07" stipple0="0.25" stipple1="0.25" detail="10"/>
+  <style id="HeDistAtomIntr" type="renderer" desc="HE distance (magenta)" color="#EB0296"
+    mode="fancy" showlabel="true" width="0.07" stipple0="0.25" stipple1="0.25" detail="10"/>
+
+  <!-- Disordered loop as a row of dots. Set the renderer's "target" to the ribbon's name. -->
+  <style id="HeDisorder" type="renderer" desc="HE dots" detail="10" width="0.35" dotsep="1.3"/>
+
+  <!-- Density map: blue-violet mesh around a ligand (set bndry_molname and bndry_sel; the level is absolute) -->
+  <style id="HeContour" type="renderer" desc="HE map mesh (blue-violet)" color="#7B68EE" width="1.5"
+    material="nolighting" use_abslevel="true" bndry_rng="2.5" lod="step1"/>
+
+  <!-- ===== Edges =====  (eglinew is in angstroms) -->
+
+  <style id="EgLineHe" type="renderer" desc="Edge line (HE overall)" egtype="edges" eglinew="0.08" egcolor="#000000"/>
+  <style id="EgLineHeSite" type="renderer" desc="Edge line (HE close-up)" egtype="edges" eglinew="0.06" egcolor="#000000"/>
+
+  <!-- ===== Colouring of sticks and balls ===== -->
+
+  <!-- Carbons follow the molecule ($molcol): side chains in the ribbon's colour, ligands in the colour they are painted -->
+  <style id="HeCPKColoring" type="renderer" desc="HE, molecule's carbon">
+    <coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FF8000"/>
+  </style>
+  <!-- Waters: pale balls -->
+  <style id="HeWaterCPKColoring" type="renderer" desc="HE water (pale)">
+    <coloring type="CPKColoring" col_O="#F0D2D2" col_H="#FFFFFF"/>
+  </style>
+
+  <!-- ===== Palette =====  Paint coloring menu; add_paint also takes the names (hemain_1 ...)
+       1-8 proteins (salmon, light blue, tan, deep sky blue, orange, pink, purple, teal), 9 loops,
+       10-12 ligands that stand out against the proteins (green, yellow, lavender) -->
+
+  <palette_label id="hemain" value="HE"/>
+  <color id="hemain_1" value="#F08080"/>
+  <palette_color_label id="hemain_1" value="Salmon"/>
+  <color id="hemain_2" value="#7EBBFB"/>
+  <palette_color_label id="hemain_2" value="Light blue"/>
+  <color id="hemain_3" value="#DEC785"/>
+  <palette_color_label id="hemain_3" value="Tan"/>
+  <color id="hemain_4" value="#00BCFF"/>
+  <palette_color_label id="hemain_4" value="Deep sky blue"/>
+  <color id="hemain_5" value="#FFAA00"/>
+  <palette_color_label id="hemain_5" value="Orange"/>
+  <color id="hemain_6" value="#FF95F0"/>
+  <palette_color_label id="hemain_6" value="Pink"/>
+  <color id="hemain_7" value="#D693FE"/>
+  <palette_color_label id="hemain_7" value="Purple"/>
+  <color id="hemain_8" value="#76CECE"/>
+  <palette_color_label id="hemain_8" value="Teal"/>
+  <color id="hemain_9" value="#E6E6E6"/>
+  <palette_color_label id="hemain_9" value="Loop white"/>
+  <color id="hemain_10" value="#029E02"/>
+  <palette_color_label id="hemain_10" value="Green"/>
+  <color id="hemain_11" value="#FEF602"/>
+  <palette_color_label id="hemain_11" value="Yellow"/>
+  <color id="hemain_12" value="#C2BAFA"/>
+  <palette_color_label id="hemain_12" value="Lavender"/>
+
+  <!-- ===== Presets =====  (renderer groups: New Renderer / File Open, "Presets")
+       Ribbons, bases and the carbons of sticks follow the molecule's own colouring: paint the object.
+       White loops of the overall view: add_paint mol, "(protein & !helix & !sheet)", hemain_9, object (as the last paint). -->
+
+  <style id="HeRendPreset" type="MolCoord-rendpreset" desc="HE: overall">
+    <renderer type="ribbon" sel="protein" style="HeRibbon,DefaultHSCPaint,EgLineHe"/>
+    <renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeThickBallStick,HeCPKColoring,EgLineHe"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="HeSmallCPK,HeCPKColoring,EgLineHe"/>
+  </style>
+
+  <!-- Sticks: ligands and the side chains within 4 A of a ligand -->
+  <style id="HeSiteRendPreset" type="MolCoord-rendpreset" desc="HE: close-up">
+    <renderer type="ribbon" sel="protein" style="HeRibbon,DefaultHSCPaint,EgLineHeSite"/>
+    <renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHeSite"/>
+    <renderer type="ballstick" style="HeBallStick,HeCPKColoring,EgLineHeSite"
+      sel="((ligand&amp;(byres (ligand&amp;elem C)))|(protein&amp;(byres (ligand around 4))&amp;!(name C,O|(name N&amp;!resn PRO))))&amp;!elem H"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="HeSmallCPK,HeCPKColoring,EgLineHeSite"/>
+  </style>
+
+  <!-- Protein as a surface, nucleic acids and ligands as in the overall view -->
+  <style id="HeSurfRendPreset" type="MolCoord-rendpreset" desc="HE: surface">
+    <renderer type="dsurface" sel="protein" style="DefaultHSCPaint"/>
+    <renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeBallStick,HeCPKColoring,EgLineHe"/>
+  </style>
+
+</styles>

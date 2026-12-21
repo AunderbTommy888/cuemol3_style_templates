@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  AT: figure styles modelled on published CueMol figures (papers: ../REFERENCES.md).
+
+    maps       AtIsoSurf: map surface in the colours of the model; AtContour: green mesh around a ligand
+    overall    saturated ribbons whose helices are grey on the inside, thin black outline, ligands as balls
+    close-up   faded ribbons, white on the inside; outlined sticks in the ribbon's colour; thin ball-and-stick
+               ligand with white carbons; black dashed hydrogen bonds
+    cylinders  helices as outlined cylinders, to compare two states (paint the other state atmain_8 or _9)
+    condensed  a whole simulated system (protein in its membrane): see-through ribbons, faint thin lipids,
+               chosen residues as thick sticks with a thick black rim (AtThickBallStick, EgLineAtThick)
+
+  Scene settings (background, lighting, anti-aliasing) cannot live in a style: see at_scene.txt.
+-->
+<styles id="at">
+
+  <!-- ===== Shapes ===== -->
+
+  <!-- Ribbon with a grey inner side of the helices; colours blend along the chain -->
+  <style id="AtRibbon" type="renderer" desc="AT" axialdetail="12" smoothcolor="true"
+    helix_usebackcol="true" helix_backcol="#808080">
+    <helix type="rectangle" tuber="6" width="0.2"/>
+    <helixhead type="smooth"/>
+    <helixtail type="smooth"/>
+    <sheet type="rectangle" tuber="7" width="0.2"/>
+    <sheethead type="arrow"/>
+    <sheettail type="smooth"/>
+    <coil type="elliptical" width="0.3" tuber="1"/>
+  </style>
+
+  <!-- Narrower and white inside, for faded ribbons -->
+  <style id="AtWhiteRibbon" type="renderer" desc="AT white inside" axialdetail="12" smoothcolor="true"
+    helix_usebackcol="true" helix_backcol="#FFFFFF">
+    <helix type="rectangle" tuber="4.5" width="0.2"/>
+    <helixhead type="smooth"/>
+    <helixtail type="smooth"/>
+    <sheet type="rectangle" tuber="7" width="0.2"/>
+    <sheethead type="arrow"/>
+    <sheettail type="smooth"/>
+    <coil type="elliptical" width="0.25" tuber="1"/>
+  </style>
+
+  <!-- Helices as cylinders -->
+  <style id="AtCartoon" type="renderer" desc="AT cylinder" axialdetail="12" smoothcolor="false" helix_ribbon="false"
+    helix_width_mode="const" helix_width="2.3" sheet_smooth="3" coil_smooth="-4">
+    <sheet type="rectangle" tuber="6.5" width="0.2"/>
+    <sheethead type="arrow"/>
+    <coil type="elliptical" width="0.25" tuber="1"/>
+  </style>
+
+  <!-- Nucleic acid: round backbone with one rod per base (pair) -->
+  <style id="AtNucl" type="renderer" desc="AT" axialdetail="12" defaultcolor="$molcol"
+    base_type="basepair" base_size="0.4" base_thick="0.4" base_detail="8" show_basepair="true">
+    <section type="elliptical" width="0.5" tuber="1"/>
+  </style>
+
+  <!-- Residues: plain sticks. Ligand: ball-and-stick, the bonds thinner than the residues' -->
+  <style id="AtBallStick" type="renderer" desc="AT stick" bondw="0.2" sphr="0.2" detail="16" ring="false"/>
+  <style id="AtLigandBallStick" type="renderer" desc="AT ligand" bondw="0.15" sphr="0.25" detail="16" ring="false"/>
+
+  <!-- Condensed system: chosen residues thick, lipids and other molecules of the system thin and faint -->
+  <style id="AtThickBallStick" type="renderer" desc="AT thick stick" bondw="0.35" sphr="0.35" detail="16" ring="false"/>
+  <style id="AtLipidBallStick" type="renderer" desc="AT lipid" bondw="0.1" sphr="0.13" detail="8" ring="false"/>
+
+  <!-- Ions as small balls among sticks -->
+  <style id="AtSmallCPK" type="renderer" desc="AT small ball" detail="16"
+    vdwr_N="0.45" vdwr_O="0.45" vdwr_S="0.45" vdwr_P="0.45" vdwr_X="0.45"/>
+
+  <!-- Dashed line: hydrogen bonds -->
+  <style id="AtAtomIntr" type="renderer" desc="AT H-bond (black)" color="#000000"
+    mode="fancy" showlabel="false" width="0.08" stipple0="0.2" stipple1="0.2" detail="10"/>
+
+  <!-- Disordered loop as a row of dots. Set the renderer's "target" to the ribbon's name. -->
+  <style id="AtDisorder" type="renderer" desc="AT dots" detail="10" width="0.3" dotsep="1.3"/>
+
+  <!-- ===== Density maps =====
+       Surface: colours follow the molecule named by the renderer's "target" (set target and, to cut the map to the model,
+       bndry_molname to the molecule). Mesh: thin unlit green lines; set bndry_molname and bndry_sel to the ligand.
+       Levels are absolute: autofigure.py works them out with its map option (mesh at 3.5 sigma). The mesh width is in pixels. -->
+  <style id="AtIsoSurf" type="renderer" desc="AT map surface (molecule's colours)" colormode="molecule"
+    defaultcolor="$molcol" use_abslevel="true" bndry_rng="3">
+    <coloring type="SolidColoring"/>
+  </style>
+  <style id="AtContour" type="renderer" desc="AT map mesh (green)" color="#008000" width="2.5"
+    material="nolighting" use_abslevel="true" bndry_rng="2.5" lod="step1"/>
+
+  <!-- ===== Edges =====  (eglinew is in angstroms, so a close-up needs a thinner line) -->
+
+  <style id="EgLineAt" type="renderer" desc="Edge line (AT overall)" egtype="edges" eglinew="0.08" egcolor="#000000"/>
+  <style id="EgLineAtSite" type="renderer" desc="Edge line (AT close-up)" egtype="edges" eglinew="0.04" egcolor="#000000"/>
+  <style id="EgLineAtThick" type="renderer" desc="Edge line (AT thick sticks)" egtype="edges" eglinew="0.15" egcolor="#000000"/>
+
+  <!-- ===== Colouring of sticks and balls ===== -->
+
+  <!-- Carbons follow the molecule ($molcol) -->
+  <style id="AtCPKColoring" type="renderer" desc="AT, molecule's carbon">
+    <coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FFFF00"/>
+  </style>
+  <!-- Ligand: white carbons -->
+  <style id="AtLigandCPKColoring" type="renderer" desc="AT ligand (white carbon)">
+    <coloring type="CPKColoring" col_H="#FFFFFF" col_C="#F2F2F2" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FFFF00"/>
+  </style>
+
+  <!-- Lipids: light grey carbons, yellow phosphorus -->
+  <style id="AtLipidCPKColoring" type="renderer" desc="AT lipid (grey carbon)">
+    <coloring type="CPKColoring" col_H="#FFFFFF" col_C="#C8C8C8" col_N="#3050FF" col_O="#FF3030" col_S="#FFFF00" col_P="#FFE000"/>
+  </style>
+
+  <!-- Close-up: ligand with white carbons, residues with the molecule's -->
+  <style id="AtSiteHSCPaint" type="renderer" desc="AT close-up (white ligand)">
+    <coloring type="PaintColoring">
+      <paint sel="elem N" color="#0038FF"/>
+      <paint sel="elem O" color="#FF0000"/>
+      <paint sel="elem S,P" color="#FFFF00"/>
+      <paint sel="elem F,Cl,Br,I" color="#00C800"/>
+      <paint sel="ligand" color="#F2F2F2"/>
+      <paint sel="*" color="$molcol"/>
+    </coloring>
+  </style>
+
+  <!-- ===== Palette =====  Paint coloring menu; add_paint also takes the names (atmain_1 ...) -->
+
+  <palette_label id="atmain" value="AT"/>
+  <color id="atmain_1" value="#FFA63C"/>
+  <palette_color_label id="atmain_1" value="Orange"/>
+  <color id="atmain_2" value="#FF66FF"/>
+  <palette_color_label id="atmain_2" value="Pink"/>
+  <color id="atmain_3" value="#FAFA00"/>
+  <palette_color_label id="atmain_3" value="Yellow"/>
+  <color id="atmain_4" value="#FF5050"/>
+  <palette_color_label id="atmain_4" value="Red"/>
+  <color id="atmain_5" value="#0A55EB"/>
+  <palette_color_label id="atmain_5" value="Blue"/>
+  <color id="atmain_6" value="#80EEEE"/>
+  <palette_color_label id="atmain_6" value="Cyan"/>
+  <color id="atmain_7" value="#1EBE28"/>
+  <palette_color_label id="atmain_7" value="Green"/>
+  <color id="atmain_8" value="#F2F2F2"/>
+  <palette_color_label id="atmain_8" value="White"/>
+  <color id="atmain_9" value="#808080"/>
+  <palette_color_label id="atmain_9" value="Grey"/>
+
+  <!-- ===== Presets =====  (renderer groups: New Renderer / File Open, "Presets")
+       Ribbons, bases and the carbons of side chains follow the molecule's own colouring: paint the object. -->
+
+  <style id="AtRendPreset" type="MolCoord-rendpreset" desc="AT: overall">
+    <renderer type="ribbon" sel="protein" style="AtRibbon,DefaultHSCPaint,EgLineAt"/>
+    <renderer type="nucl" sel="nucleic" style="AtNucl,EgLineAt"/>
+    <renderer type="cpk" sel="ligand&amp;!elem H" style="DefaultCPK,AtLigandCPKColoring,EgLineAt"/>
+  </style>
+
+  <!-- Sticks: side chains within 4 A of a ligand or ion -->
+  <style id="AtSiteRendPreset" type="MolCoord-rendpreset" desc="AT: close-up">
+    <renderer type="ribbon" sel="protein" style="AtWhiteRibbon,DefaultHSCPaint,EgLineAtSite" alpha="0.3"/>
+    <renderer type="nucl" sel="nucleic" style="AtNucl,EgLineAtSite" alpha="0.3"/>
+    <renderer type="ballstick" style="AtBallStick,AtSiteHSCPaint,EgLineAtSite"
+      sel="((ligand&amp;(byres (ligand&amp;elem C)))|(protein&amp;(byres (ligand around 4))&amp;!(name C,O|(name N&amp;!resn PRO))))&amp;!elem H"/>
+    <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="AtSmallCPK,AtLigandCPKColoring,EgLineAtSite"/>
+  </style>
+
+  <style id="AtCylinderRendPreset" type="MolCoord-rendpreset" desc="AT: cylinders">
+    <renderer type="cartoon" sel="protein" style="AtCartoon,DefaultHSCPaint,EgLineAt"/>
+    <renderer type="nucl" sel="nucleic" style="AtNucl,EgLineAt"/>
+    <renderer type="cpk" sel="ligand&amp;!elem H" style="DefaultCPK,AtLigandCPKColoring,EgLineAt"/>
+  </style>
+
+  <!-- Condensed system: see-through ribbons over a faint membrane; autofigure.py adds the thick sticks -->
+  <style id="AtCondensedRendPreset" type="MolCoord-rendpreset" desc="AT: condensed system">
+    <renderer type="ribbon" sel="protein" style="AtWhiteRibbon,DefaultHSCPaint" alpha="0.6"/>
+    <renderer type="nucl" sel="nucleic" style="AtNucl" alpha="0.6"/>
+    <renderer type="ballstick" sel="ligand" style="AtLipidBallStick,AtLipidCPKColoring" alpha="0.55"/>
+  </style>
+
+  <!-- Protein as a surface, nucleic acids and ligands as in the overall view -->
+  <style id="AtSurfRendPreset" type="MolCoord-rendpreset" desc="AT: surface">
+    <renderer type="dsurface" sel="protein" style="DefaultHSCPaint"/>
+    <renderer type="nucl" sel="nucleic" style="AtNucl,EgLineAt"/>
+    <renderer type="cpk" sel="ligand&amp;!elem H" style="DefaultCPK,AtLigandCPKColoring,EgLineAt"/>
+  </style>
+
+</styles>

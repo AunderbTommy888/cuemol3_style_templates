@@ -2,12 +2,17 @@
 
 CueMol3 の表示スタイルのテンプレート集。1 フォルダー = 1 テンプレート。
 
+> **注意:** これは試作段階のジョークリポジトリで、遊び用です。論文の図の雰囲気を真似て遊ぶためのもので、
+> 見た目の再現度、スクリプトの動作、図の科学的な正しさは保証しません。仕様は予告なく変わります。
+
 | フォルダー | 内容 |
 |---|---|
 | [`ns/`](ns/) | 輪郭線ありの淡色系 (pastel) と、輪郭線なしの鮮やか系 (vivid) |
 | [`bk/`](bk/) | つや消しの淡色、細い濃灰の輪郭線、影なし。N 末端→C 末端のグラデーション、バインダー設計の図 |
+| [`at/`](at/) | 鮮やかな色のリボン（ヘリックスの内側は灰色）、細い黒の輪郭線、影なし。円柱表示、cryo-EM マップの表面とメッシュ、膜に埋めた系全体の図（condensed system）もある |
+| [`he/`](he/) | タンパク質ごとに 1 色の平たいリボン（内側も同じ色）、白いループ、黒の輪郭線、影なし。拡大図は太いスティックで、手前のリボンを除く |
 
-見本は [`ns/preview/`](ns/preview/)、[`bk/preview/`](bk/preview/)、[`examples/7N78/`](examples/7N78/)。
+見本は [`ns/preview/`](ns/preview/)、[`bk/preview/`](bk/preview/)、[`at/preview/`](at/preview/)、[`he/preview/`](he/preview/)、[`examples/7N78/`](examples/7N78/)（`at/` にはマップの図もある）。
 参考にした論文、使った構造とデータベース、それぞれのライセンスは [`REFERENCES.md`](REFERENCES.md)。
 
 以下の `/path/to/cuemol3_style_templates` は、このフォルダーの絶対パスに読み替える。
@@ -43,14 +48,38 @@ numpy と scipy が必要。
 ./autofigure.py model.cif --domains model_fig/model_domains.tsv   # 表を直してから作り直す
 ./autofigure.py design.pdb --look bk          # bk。N 末端→C 末端のグラデーション
 ./autofigure.py design.pdb --look bk --binder B --hotspot "chain A and resid 45,48"   # バインダー設計の図
+./autofigure.py model.cif --look at              # at。ドメインごとの鮮やかな色
+./autofigure.py model.cif --look at --map emd_1234.map.gz   # cryo-EM マップの図と、拡大図のメッシュも作る
+./autofigure.py model.cif --look he              # he。タンパク質の鎖ごとに 1 色、ループは白
+./autofigure.py system.pdb --look at             # 膜を含む系（MD のスナップショットなど）: condensed.png も作る
+./membrane.py model.cif                          # 膜タンパク質の周りに POPC 膜を組んで model_membrane.cif に書く
 ```
 
 できるもの: 正面・側面・サーフェス・リガンド拡大図の PNG、編集できる qsc（スタイル埋め込み済み）、ドメイン表 `_domains.tsv`。
-見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`）。
+見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`。`at/` は `--look at --map emd_24223.map.gz --mesh-sigma 6`）。
 
 - 上下が逆なら `--flip`。膜貫通ヘリックスが 3 本以上あれば、膜の法線を縦に合わせる。
 - 脂質、界面活性剤、緩衝液成分は描かない（`--show-additives` で描く）。糖 (NAG など) もこの扱い。対象は `autocolor.py` の `ADDITIVE`。
 - 拡大図は、リガンドから 4 Å 以内の残基、水素結合の破線、残基名を付ける（`--no-labels` で残基名なし、`--site-zoom` で倍率）。
+  `--look at` では論文に合わせて、側鎖がリガンドから 4 Å 以内の残基を近い順に 12 個まで側鎖だけで描き、リガンドは球棒、水素結合は描いた側鎖との 3.3 Å 以内だけにする。
+  視点は、リガンドが側鎖に隠れず、側鎖どうしが重ならず、水素結合が視線に沿わない向きを選び、奥行きは描いた原子の範囲に絞る（手前のリボンを切る）。
+- `--map`（今は `--look at` だけ）: モデルに合わせた cryo-EM マップ（CCP4 / MRC、`.gz` も可）から、
+  ドメインの色で塗ったマップの図 `map.png` と、リガンドを囲む緑のメッシュ入りの `site.png` を作る。
+  - マップはモデルの周り 6 Å に切り詰め、格子が 1 Å より粗ければ 2 倍に細かくして（3 次補間）`_map.mrc` に書く。
+    リガンドの周りは 0.8 Å より粗ければ 2 倍にして `_site_map.mrc` に書く。qsc にはマップのコピーが入る。
+  - 表面のレベルは、モデルの体積の 0.4 倍を囲む値（`--map-level` で絶対値を指定）。モデルから 3 Å より遠い部分と、描かない添加物の周りは切る。
+  - メッシュはマップ全体の標準偏差の 3.5 倍（`--mesh-sigma`）、リガンドから 2.5 Å 以内。
+    標準偏差は箱の大きさ（溶媒の多さ）で変わるので、メッシュが広がりすぎるときは `--mesh-sigma` を上げる。
+- condensed system（今は `--look at` だけ）: 同じ残基名の分子が 30 個以上ある（脂質など）モデルでは、系全体の `condensed.png` と、
+  太いスティックの残基を寄りで見た `condensed_site.png`（1 文字表記の残基名付き）も作る。リボンは半透明、脂質は細く淡く描く。
+  - 太いスティックにする残基は `--sticks "resid 65:78,161:172"`（`chain A and resid ...` も可）。
+    指定がなければ、脂質の頭部（N、O、P）に届く残基を選ぶ: Arg、Lys、His、芳香族は 6 Å 以内、その他は 4 Å 以内、近い順に 14 個まで、
+    互いに 6 Å 以内のものと、画面上で重なるものは後のほうを外す。
+  - 向きは膜の法線を縦にし、法線の周りで、スティックがタンパク質の陰に隠れず互いに重ならない角度を選ぶ。
+  - 膜のない構造には `membrane.py` で POPC 膜を組める。これは作図用の飾りで、シミュレーションではない:
+    いくつかの POPC 立体配座（`lipids/POV.pdb`、PDB の化合物辞書 CCD の理想座標から作った）を 1 分子 65 Å²、
+    リン同士 36 Å の二重膜に並べ、タンパク質や他の脂質と重なるものは向きや位置を変えて置き直す（置けなければ空ける）。
+    膜の面は膜貫通ヘリックスから決める。シミュレーションの図には、その座標をそのまま渡す。
 
 色だけ付けるときは `autocolor.py`。`--id`、`--search`、`--by`、`--domains` は `autofigure.py` でも使える。
 
@@ -160,6 +189,90 @@ CueMol は明るい色を圧縮して表示するため、元の値のままだ�
 - 明るい面は PyMOL より少し暗く、陰影は少し強い。
 - 移したのは単量体、バインダー、活性部位の 3 種類。抗体 CDR、軌跡、参照構造との重ね合わせは移していない。
 
+## at の中身
+
+### プリセット
+
+| メニュー名 | 名前 | 用途 |
+|---|---|---|
+| AT: overall | `AtRendPreset` | 全体図。ヘリックスの内側は灰色、リガンドは炭素が白の球 |
+| AT: close-up | `AtSiteRendPreset` | 拡大図。リボンは薄く内側は白。4 Å 以内の側鎖はリボンと同じ色のスティック、リガンドは白 |
+| AT: cylinders | `AtCylinderRendPreset` | ヘリックスを円柱で描く。2 つの状態を重ねるときは、片方を `atmain_8`（白）か `atmain_9`（灰）で塗る |
+| AT: condensed system | `AtCondensedRendPreset` | 膜に埋めた系全体。リボンは半透明（0.6）で内側は白、脂質などは細い球棒で淡く（0.55）、炭素は薄い灰色。注目する残基は別に `AtThickBallStick AtCPKColoring EgLineAtThick` で足す |
+| AT: surface | `AtSurfRendPreset` | サーフェス（参考にした論文にはない。他のテンプレートに合わせて用意したもの） |
+
+シーン設定は `run /path/to/cuemol3_style_templates/at/at_scene.txt`（AO なし）。
+
+### 配色
+
+`atmain`: 橙、ピンク、黄、赤、青、水色、緑、白、灰（番号順）。論文の図から読み取った色になるように調整した値。
+
+膜タンパク質で、膜貫通部のヘリックスだけを橙、ループを白にするには、2 つの色を順に塗る（後から塗った方が優先される）:
+
+```
+# 例は 7N78 の残基番号
+add_paint mol, "resid 416:482,916:1148", atmain_8, object
+add_paint mol, "((resid 416:482,916:1148) and helix)", atmain_1, object
+```
+
+### 個別に足すもの
+
+- **リガンドを細い球棒にする**: `create_renderer mol, ballstick, lig, "resn SPM & !elem H"` → `set_renderer_styles mol/lig, AtLigandBallStick AtLigandCPKColoring EgLineAtSite`。
+  元の拡大図のスティックからは、Selection でリガンドを外しておく。
+- **輪郭線の太さ**: `EgLineAt`（全体図、0.08 Å）、`EgLineAtSite`（拡大図、0.04 Å）、`EgLineAtThick`（condensed system の太いスティック、0.15 Å）。
+- **condensed system の太いスティック**: `create_renderer mol, ballstick, thick, "((chain A and resid 65:68,74:78) and !elem H and !name N,C,O)"` →
+  `set_renderer_styles mol/thick, AtThickBallStick AtCPKColoring EgLineAtThick`。
+- **一部を半透明にする**: 1 つのレンダラーの透明度は一律なので、その範囲を別の `ribbon` レンダラーに分け、`AtRibbon DefaultHSCPaint EgLineAt` を付けて `alpha` を下げる。
+- **水素結合の破線**: `AtAtomIntr`（黒）。
+- **cryo-EM マップ**（`autofigure.py --map` を使えば以下は不要）:
+  - 表面をドメインの色で塗る: マップの `isosurf` に `AtIsoSurf` を付け、`target` と `bndry_molname`（モデルから 3 Å で切る）に分子名を入れる。
+    論文と同じく AO を入れる（`set aoEnabled, true`）。
+    ```
+    load_ccp4 /path/to/map.mrc, isosurf, null, em, iso, null, false
+    set_renderer_styles em/iso, AtIsoSurf
+    set em/iso.target, mol
+    set em/iso.bndry_molname, mol
+    set em/iso.region_mode, full
+    set em/iso.level, 0.035
+    ```
+  - リガンドを囲むメッシュ: `contour` に `AtContour`（緑、線幅 2.5 ピクセル）を付け、`bndry_molname` と `bndry_sel` でリガンドから 2.5 Å に絞る。
+    `level` は絶対値で入れる（EM マップでは `siglevel` が σ 単位にならないため）。網目が粗いときは、マップを細かい格子に補間してから読む。
+
+## he の中身
+
+### プリセット
+
+| メニュー名 | 名前 | 用途 |
+|---|---|---|
+| HE: overall | `HeRendPreset` | 全体図。平たいリボン（断面は長方形、ヘリックスの内側も同じ色）、黒の輪郭線、リガンドは太いスティック |
+| HE: close-up | `HeSiteRendPreset` | 拡大図。リボンは不透明。4 Å 以内の側鎖とリガンドは同じ太さのスティック（炭素は分子の色、N は青、O は赤で、結合を半分ずつ塗り分ける） |
+| HE: surface | `HeSurfRendPreset` | サーフェス（参考にした論文にはない。他のテンプレートに合わせて用意したもの） |
+
+シーン設定は `run /path/to/cuemol3_style_templates/he/he_scene.txt`（AO なし、平らな光）。
+
+`autofigure.py --look he` は論文に合わせて次のようにする。
+- 色はタンパク質の鎖ごとに 1 色（`--by chain` が既定）。全体図ではループを白にする。
+- 拡大図は側鎖だけを近い順に 12 個まで描き、リガンドより手前にあるリボンを前後 4 残基ずつ除く。奥行きは描いた原子の範囲に絞るので、奥のリボンは白く霞む。
+- 残基名は普通の太さの黒、白い縁取り。
+
+### 配色
+
+`hemain`: 1〜8 はタンパク質用（サーモン、空色、タン、濃い空色、橙、ピンク、紫、青緑）、9 はループの白、10〜12 はリガンド用（緑、黄、薄紫）。
+同じタンパク質は図が変わっても同じ色にする、というのが元の論文の決まりなので、複数のタンパク質を並べるときは番号を固定して塗る。
+
+```
+add_paint mol, protein, hemain_1, object
+add_paint mol, resn RET, hemain_10, object
+add_paint mol, "(protein & !helix & !sheet)", hemain_9, object   # 全体図のループを白に（最後に塗る）
+```
+
+### 個別に足すもの
+
+- **水**: `create_renderer mol, cpk, wat, "(resn HOH and ((resid 115,116 and elem O) around 3.3))"` → `set_renderer_styles mol/wat, HeSmallCPK HeWaterCPKColoring EgLineHeSite`（淡い色の小さい球）。
+- **水素結合と距離**: `HeAtomIntr`（黒の破線）、`HeDistAtomIntr`（マゼンタの破線、距離の数字付き）。
+- **cryo-EM マップのメッシュ**: `HeContour`（青紫）。使い方は at の `AtContour` と同じ。
+- **奥を霞ませる**: CueMol3 には霧の設定がないので、`set_view` のスラブを狭くする（拡大図の自動作図はそうしている）。
+
 ## シーンを人に渡すとき
 
 スタイルは qsc に入らないので、そのまま渡すと相手の環境で見た目が崩れる。次のようにして埋め込む。
@@ -179,4 +292,4 @@ save_scene /path/to/figure.qsc, true
 6. `autofigure.py` の `LOOKS` と `autocolor.py` の `ROLES` に 1 行ずつ足すと、自動作図でも使える。
 7. この README の表に 1 行足す。
 
-動作確認: CueMol3 3.0.10.586（ns 2026-12-20、bk 2026-12-21）
+動作確認: CueMol3 3.0.10.586（ns 2026-12-20、bk、at、he 2026-12-21）
