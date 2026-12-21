@@ -50,20 +50,32 @@ numpy と scipy が必要。
 ./autofigure.py design.pdb --look bk --binder B --hotspot "chain A and resid 45,48"   # バインダー設計の図
 ./autofigure.py model.cif --look at              # at。ドメインごとの鮮やかな色
 ./autofigure.py model.cif --look at --map emd_1234.map.gz   # cryo-EM マップの図と、拡大図のメッシュも作る
-./autofigure.py model.cif --look he              # he。ドメインごとの色、ループは白。膜タンパク質なら top.png も作る
+./autofigure.py model.cif --look he              # he。ドメインごとの色、ループは白。膜タンパク質なら top.png、ポケットの図も作る
+./autofigure.py 8y6w.cif --look he --ligand-name TUG-1375 --map emd_39003.map.gz   # GPCR: 番号付きの残基名、マップの図
 ./autofigure.py system.pdb --look at             # 膜を含む系（MD のスナップショットなど）: condensed.png も作る
 ./membrane.py model.cif                          # 膜タンパク質の周りに POPC 膜を組んで model_membrane.cif に書く
 ```
 
 できるもの: 正面・側面・サーフェス・リガンド拡大図の PNG、編集できる qsc（スタイル埋め込み済み）、ドメイン表 `_domains.tsv`。
-見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`。`at/` は `--look at --map emd_24223.map.gz --mesh-sigma 6`、`he/` は `--look he --domains he/7N78_domains.tsv`）。
+bk 以外では、拡大図と同じ向きの全体図に拡大図の場所を示した `pocket.png` と、それと拡大図を並べた `pocket_site.png` も作る。
+見本は [`examples/7N78/`](examples/7N78/)（`./autofigure.py 7N78.cif --flip`。`at/` は `--look at --map emd_24223.map.gz --mesh-sigma 6`、`he/` は `--look he --domains he/7N78_domains.tsv --map emd_24223.map.gz`）。
 
-- 上下が逆なら `--flip`。膜貫通ヘリックスが 3 本以上あれば、膜の法線を縦に合わせる。
+- 上下が逆なら `--flip`。膜貫通ヘリックスが 3 本以上あれば、膜の法線を縦に合わせる。拡大図も膜を縦にしたまま（水平から 20° 以内で）見る。
+- GPCR（PDB ID で [GPCRdb](https://gpcrdb.org/) に問い合わせる。送るのは PDB ID だけ）は、どのスタイルでも細胞外側を上にし、
+  拡大図の残基名に Ballesteros–Weinstein 番号を上付きで付ける（`Arg255⁷·³⁵`、`R255⁷·³⁵`）。
+- **ドメイン名**（pastel、vivid、at、he）: ドメイン表の名前が 16 文字以内なら、`front.png`（at はポケットの図にも、he はマップの図にも）に書く。
+  CATH などの長い名前や番号、`unclassified` は書かないので、表の名前を短く直して（`A domain`、`SH3` など）`--domains` で作り直す。
+  書き方は各スタイルの論文に倣う: pastel、vivid はドメインの上に白抜きの太字（Siwi 図 5）、at は分子の外に黒字と引き出し線（ATP13A2 図 3A）、
+  he は分子の外にドメインの色の字（FFA2 図 1）。画像に直接描くので qsc には入らない。
+- **ポケットの図**: pastel、vivid は全体図のリガンドを赤い丸で囲み、細い灰色の枠の拡大図と並べる（IS621 図 3a–c）。
+  at は全体図の拡大図の範囲を黒い四角で示し、拡大図と並べる（ATP13A2 図 3A–B）。he は後述。
+- 拡大図にリガンドの名前を付ける（pastel、vivid、he はリガンドの色、at は黒。既定は残基名。`--ligand-name ATP` で変える）。
+  pastel、vivid、he では、リガンドと側鎖の極性原子の 2 つ以上から 3.3 Å 以内にある水を小さい球で描く（ns は赤、he は淡い色）。
 - 脂質、界面活性剤、緩衝液成分は描かない（`--show-additives` で描く）。糖 (NAG など) もこの扱い。対象は `autocolor.py` の `ADDITIVE`。
 - 拡大図は、リガンドから 4 Å 以内の残基、水素結合の破線、残基名を付ける（`--no-labels` で残基名なし、`--site-zoom` で倍率）。
   `--look at` では論文に合わせて、側鎖がリガンドから 4 Å 以内の残基を近い順に 12 個まで側鎖だけで描き、リガンドは球棒、水素結合は描いた側鎖との 3.3 Å 以内だけにする。
   視点は、リガンドが側鎖に隠れず、側鎖どうしが重ならず、水素結合が視線に沿わない向きを選び、奥行きは描いた原子の範囲に絞る（手前のリボンを切る）。
-- `--map`（今は `--look at` だけ）: モデルに合わせた cryo-EM マップ（CCP4 / MRC、`.gz` も可）から、
+- `--map`（`--look at` と `--look he`）: モデルに合わせた cryo-EM マップ（CCP4 / MRC、`.gz` も可）から、
   ドメインの色で塗ったマップの図 `map.png` と、リガンドを囲む緑のメッシュ入りの `site.png` を作る。
   - マップはモデルの周り 6 Å に切り詰め、格子が 1 Å より粗ければ 2 倍に細かくして（3 次補間）`_map.mrc` に書く。
     リガンドの周りは 0.8 Å より粗ければ 2 倍にして `_site_map.mrc` に書く。qsc にはマップのコピーが入る。
@@ -244,22 +256,32 @@ add_paint mol, "((resid 416:482,916:1148) and helix)", atmain_1, object
 
 | メニュー名 | 名前 | 用途 |
 |---|---|---|
-| HE: overall | `HeRendPreset` | 全体図。平たいリボン（断面は長方形、ヘリックスの内側も同じ色）、黒の輪郭線、リガンドは太いスティック |
+| HE: overall | `HeRendPreset` | 全体図。平たいリボン（断面は長方形、ヘリックスの内側も同じ色）、黒の輪郭線、リガンドは太いスティック。色はドメインごと（ドメインが 1 つのタンパク質は 1 色） |
 | HE: close-up | `HeSiteRendPreset` | 拡大図。リボンは不透明。4 Å 以内の側鎖とリガンドは同じ太さのスティック（炭素は分子の色、N は青、O は赤で、結合を半分ずつ塗り分ける） |
 | HE: surface | `HeSurfRendPreset` | サーフェス（参考にした論文にはない。他のテンプレートに合わせて用意したもの） |
 
 シーン設定は `run /path/to/cuemol3_style_templates/he/he_scene.txt`（AO なし、平らな光）。
 
 `autofigure.py --look he` は論文に合わせて次のようにする。
-- 色はほかのテンプレートと同じくドメインごと（`hemain` の 1〜8）。鎖ごとに 1 色にするなら `--by chain`。全体図ではループを白にする。
+- 色はドメインごと（`hemain` の 1〜8）。元の論文のタンパク質が 1 色なのは、どれもドメインが 1 つだったため。鎖ごとに 1 色にするなら `--by chain`。全体図ではループを白にする。
   リガンドは太いスティック。リガンドと共有結合した残基（レチナールのリシンなど）も全体図にスティックで描く。
 - 膜タンパク質（膜貫通ヘリックスが 3 本以上）では、論文の模式図に合わせて
   - `side.png` と `front.png` の左右に、膜の位置（中心から ±15 Å）を示す灰色のバーを描く（画像に直接描くので qsc には入らない）。
   - 膜の上から見た `top.png` を作り、膜貫通ヘリックスに TM1、TM2…と番号を付ける。見る向きは、膜の外へのはみ出しが少ない側から。
     番号はヘリックスの手前の端で、束の外側の、ほかの番号と重ならない位置に付ける。ヘリックスは mmCIF の `_struct_conf`（PDB の HELIX）から取り、
     折れたヘリックスは同じ向きに続くものだけをつなぐ。
-- 拡大図は側鎖だけを近い順に 12 個まで描き、リガンドより手前にあるリボンを前後 4 残基ずつ除く。奥行きは描いた原子の範囲に絞るので、奥のリボンは白く霞む。
-  リガンドと側鎖の極性原子の 2 つ以上から 3.3 Å 以内にある水（リガンドに近い順に 6 個まで）を淡い色の小さい球で描き、その水素結合も破線で描く。
+  - 拡大図とポケットの図も、膜の法線を縦にしたまま（水平から 20° 以内で）見る。
+- 拡大図は側鎖だけを近い順に 9 個まで描き、リガンドより手前にあるリボンを前後 4 残基ずつ除く。奥行きは描いた原子の範囲に絞るので、奥のリボンは白く霞む。
+  水素結合は 3.5 Å まで。リガンドと側鎖の極性原子の 2 つ以上から 3.3 Å 以内にある水（リガンドに近い順に 6 個まで）を淡い色の小さい球で描き、その水素結合も破線で描く。
+  リガンドの名前をリガンドの色で付ける（既定は残基名。`--ligand-name TUG-1375` で変える）。ハロゲンなどは明るい緑。
+- **ポケットの図**（GPCR の論文の図 2b–c に倣う）: `pocket.png` は、リガンドに触れる鎖だけを拡大図と同じ向きで描き、リガンドは球、
+  拡大図の範囲を点線の四角で示し、リガンドの名前を引き出し線で付ける。`pocket_site.png` は、それと点線の枠で囲んだ拡大図を点線でつないで並べる。
+- **GPCR**: PDB ID で [GPCRdb](https://gpcrdb.org/) に問い合わせ（送るのは PDB ID だけ）、GPCR なら
+  - 残基名に Ballesteros–Weinstein 番号を上付きで付ける（R255⁷·³⁵。細胞外ループは F168ᴱᶜᴸ²。CueMol のラベルは上付きの大文字 C を持たないので小文字になる）。
+    番号は配列のアラインメントで対応させるので、BRIL などの融合や番号の付け直しがあっても付く。残基番号は座標ファイルのまま。
+  - 細胞外側（TM1 の始まり）を上にする（`--flip` で逆さ）。
+- **cryo-EM マップ**（`--map`）: `map.png` はマップの表面をモデルの色で塗り（モデルから 3 Å 以内）、モデルにない密度（40 Å³ より大きい塊）は灰色で描く
+  （論文の図 1a、c）。`site.png` にはメッシュを入れず（論文の図 2c と同じ）、青紫のメッシュを入れたものを `site_map.png` に別に出す。
 - 残基名は 1 文字表記（Y116）、Arial、普通の太さの黒、白い縁取り。ラベルどうしが重ならず、画像からはみ出さない原子に付ける。
 - 2 つ目の altloc の原子は読み込まない（ラベルが二重になるのを防ぐ）。
 
@@ -278,7 +300,9 @@ add_paint mol, "(protein & !helix & !sheet)", hemain_9, object   # 全体図の�
 
 - **水**: `create_renderer mol, cpk, wat, "(resn HOH and ((resid 115,116 and elem O) around 3.3))"` → `set_renderer_styles mol/wat, HeSmallCPK HeWaterCPKColoring EgLineHeSite`（淡い色の小さい球）。
 - **水素結合と距離**: `HeAtomIntr`（黒の破線）、`HeDistAtomIntr`（マゼンタの破線、距離の数字付き）。
-- **cryo-EM マップのメッシュ**: `HeContour`（青紫）。使い方は at の `AtContour` と同じ。
+- **cryo-EM マップ**: 表面は `HeIsoSurf`（モデルの色。`target` と `bndry_molname` にモデルの名前）、モデルにない密度は `HeRestIsoSurf`（灰色）、
+  メッシュは `HeContour`（青紫）。使い方は at の `AtIsoSurf`、`AtContour` と同じ。
+- **リガンドを球で**: `create_renderer mol, cpk, ball, "resn 9UJ"` → `set_renderer_styles mol/ball, HeCPK HeLigandCPKColoring EgLineHe`。
 - **奥を霞ませる**: CueMol3 には霧の設定がないので、`set_view` のスラブを狭くする（拡大図の自動作図はそうしている）。
 
 ## シーンを人に渡すとき

@@ -191,7 +191,7 @@
 		<renderer type="*group" group="" name="nsvividsurf_1"/>
 		<renderer type="dsurface" group="nsvividsurf_1" name="nsvividsurf_1dsurface" sel="protein" style="DefaultHSCPaint"/>
 		<renderer type="nucl" group="nsvividsurf_1" name="nsvividsurf_1nucl" sel="nucleic" style="NsLadderNucl"/>
-		<renderer type="ballstick" group="nsvividsurf_1" name="nsvividsurf_1ballstick" sel="(ligand &amp; (byres (ligand &amp; elem C)) &amp; !elem H &amp; !resn Y01,PC1,LMT)" style="NsBallStick,DefaultCPKColoring"/>
+		<renderer type="ballstick" group="nsvividsurf_1" name="nsvividsurf_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="NsBallStick,DefaultCPKColoring"/>
 		<renderer type="*selection" group=""/>
 	</object>
 	<camera center="(149.547,143.75,164.738)" centerMark="crosshair" distance="239.934193" name="__current" perspec="false" rotation="(0.61243,0.49173,0.59458,0.17206)" slab="479.868387" stereoDist="1" stereoMode="none" zoom="139.8"/>

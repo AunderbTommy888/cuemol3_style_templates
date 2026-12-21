@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!--
-  HE: figure styles modelled on published CueMol figures of microbial rhodopsins (papers: ../REFERENCES.md).
+  HE: figure styles modelled on published figures of microbial rhodopsins and GPCRs (papers: ../REFERENCES.md).
 
-    overall    flat ribbons in one colour per protein, the inside of the helices the same colour; loops as white tubes;
-               thin black outline; the ligand as thick sticks in a contrasting colour
+    overall    flat ribbons in one colour per domain (a single-domain protein is one colour), the inside of the helices
+               the same colour; loops as white tubes; thin black outline; the ligand as thick sticks in a contrasting colour
+    pocket     the receptor in the same colours, the ligand as balls (HeCPK), seen as the close-up is
     close-up   opaque ribbons; side chains as thick sticks in the ribbon's colour, N blue, O red, each bond half and half;
                black outline; black dashed hydrogen bonds; waters as small pale balls
-    maps       HeContour: blue-violet mesh
+    maps       HeIsoSurf: map surface in the colours of the model, HeRestIsoSurf: the density the model leaves out, grey;
+               HeContour: blue-violet mesh
 
   Scene settings (background, lighting, anti-aliasing) cannot live in a style: see he_scene.txt.
   The papers fade the far side into white in some panels: in CueMol that is a narrow slab (set_view).
@@ -38,6 +40,9 @@
   <!-- The ligand of the overall view, thicker so that it shows among the helices -->
   <style id="HeThickBallStick" type="renderer" desc="HE thick stick" bondw="0.4" sphr="0.4" detail="16" ring="false"/>
 
+  <!-- The ligand of the pocket view as balls of its atoms' size -->
+  <style id="HeCPK" type="renderer" desc="HE ball" detail="16"/>
+
   <!-- Ions and waters as small balls -->
   <style id="HeSmallCPK" type="renderer" desc="HE small ball" detail="16"
     vdwr_N="0.4" vdwr_O="0.4" vdwr_S="0.4" vdwr_P="0.4" vdwr_X="0.4"/>
@@ -50,6 +55,15 @@
 
   <!-- Disordered loop as a row of dots. Set the renderer's "target" to the ribbon's name. -->
   <style id="HeDisorder" type="renderer" desc="HE dots" detail="10" width="0.35" dotsep="1.3"/>
+
+  <!-- Density map surface: colours follow the molecule named by the renderer's "target"; set bndry_molname to the
+       molecule to cut the map to 3 A around it. The density left out: the grey surface of a map with the model's part
+       taken away (autofigure.py writes that map). Levels are absolute. -->
+  <style id="HeIsoSurf" type="renderer" desc="HE map surface (molecule's colours)" colormode="molecule"
+    defaultcolor="$molcol" use_abslevel="true" bndry_rng="3">
+    <coloring type="SolidColoring"/>
+  </style>
+  <style id="HeRestIsoSurf" type="renderer" desc="HE map surface (grey)" color="#C8C8C8" use_abslevel="true"/>
 
   <!-- Density map: blue-violet mesh around a ligand (set bndry_molname and bndry_sel; the level is absolute) -->
   <style id="HeContour" type="renderer" desc="HE map mesh (blue-violet)" color="#7B68EE" width="1.5"
@@ -65,6 +79,10 @@
   <!-- Carbons follow the molecule ($molcol): side chains in the ribbon's colour, ligands in the colour they are painted -->
   <style id="HeCPKColoring" type="renderer" desc="HE, molecule's carbon">
     <coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FF8000"/>
+  </style>
+  <!-- Ligands: the same, halogens and other elements green -->
+  <style id="HeLigandCPKColoring" type="renderer" desc="HE ligand, molecule's carbon">
+    <coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FF8000" col_X="#1FF01F"/>
   </style>
   <!-- Waters: pale balls -->
   <style id="HeWaterCPKColoring" type="renderer" desc="HE water (pale)">
@@ -108,7 +126,7 @@
   <style id="HeRendPreset" type="MolCoord-rendpreset" desc="HE: overall">
     <renderer type="ribbon" sel="protein" style="HeRibbon,DefaultHSCPaint,EgLineHe"/>
     <renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
-    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeThickBallStick,HeCPKColoring,EgLineHe"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeThickBallStick,HeLigandCPKColoring,EgLineHe"/>
     <renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="HeSmallCPK,HeCPKColoring,EgLineHe"/>
   </style>
 
@@ -125,7 +143,7 @@
   <style id="HeSurfRendPreset" type="MolCoord-rendpreset" desc="HE: surface">
     <renderer type="dsurface" sel="protein" style="DefaultHSCPaint"/>
     <renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
-    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeBallStick,HeCPKColoring,EgLineHe"/>
+    <renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeBallStick,HeLigandCPKColoring,EgLineHe"/>
   </style>
 
 </styles>

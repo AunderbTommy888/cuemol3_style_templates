@@ -629,11 +629,23 @@ def table(chains, by, pdb_id=None, search=False, **kw):
     return rows
 
 
+# residues of chains: one cut off from its chain by gaps is no ligand (painting "resn PHE" would colour every Phe)
+STANDARD = set("""ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL MSE SEC PYL
+ A C G U I DA DC DG DT DI""".split())
+
+
+def resn(names):
+    """resn selection of residue names; a name that starts with a digit (12P) is quoted, or CueMol rejects it."""
+    return 'resn ' + ','.join(f"'{n}'" if n[:1].isdigit() else n for n in names)
+
+
 def ligand_rows(het):
     """Rows for molecules with carbon: each kind its own colour, additives grey. Ions keep the element colour."""
-    organic = [n for n, mols in het.items() if any(re.match(r'C(?![a-z])', a) for a in mols[0]) and len(mols[0]) > 1]
+    organic = [n for n, mols in het.items() if any(re.match(r'C(?![a-z])', a) for a in mols[0]) and len(mols[0]) > 1
+               and n not in STANDARD]
+    organic.sort(key=lambda n: -len(het[n][0]))  # the largest first: it gets the first ligand colour
     # additives and the molecules of a simulated system (ten or more copies, e.g. lipids) share the grey
-    return [dict(chain='-', sel=f'resn {n}', name=n, kind='ligand', key='rest' if n in ADDITIVE or len(het[n]) >= 10 else ('lig', n))
+    return [dict(chain='-', sel=resn([n]), name=n, kind='ligand', key='rest' if n in ADDITIVE or len(het[n]) >= 10 else ('lig', n))
             for n in organic]
 
 

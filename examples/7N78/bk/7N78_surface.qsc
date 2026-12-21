@@ -253,7 +253,7 @@
 		<renderer type="dsurface" group="bksurf_1" name="bksurf_1dsurface" sel="protein" style="BkDSurface,DefaultHSCPaint,EgLineBk"/>
 		<renderer type="cartoon" group="bksurf_1" name="bksurf_1cartoon" sel="none" style="BkCartoon,DefaultHSCPaint,EgLineBk"/>
 		<renderer type="nucl" group="bksurf_1" name="bksurf_1nucl" sel="nucleic" style="BkNucl,EgLineBk"/>
-		<renderer type="ballstick" group="bksurf_1" name="bksurf_1ballstick" sel="(ligand &amp; (byres (ligand &amp; elem C)) &amp; !elem H &amp; !resn Y01,PC1,LMT)" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
+		<renderer type="ballstick" group="bksurf_1" name="bksurf_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
 		<renderer type="*selection" group=""/>
 	</object>
 	<camera center="(149.547,143.75,164.738)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.61243,0.49173,0.59458,0.17206)" slab="177" stereoDist="1" stereoMode="none" zoom="139.8"/>

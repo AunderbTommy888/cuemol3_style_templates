@@ -252,7 +252,7 @@
 		<renderer type="*group" group="" name="bk_1"/>
 		<renderer type="cartoon" group="bk_1" name="bk_1cartoon" sel="protein" style="BkCartoon,DefaultHSCPaint,EgLineBk"/>
 		<renderer type="nucl" group="bk_1" name="bk_1nucl" sel="nucleic" style="BkNucl,EgLineBk"/>
-		<renderer type="ballstick" group="bk_1" name="bk_1ballstick" sel="(ligand &amp; (byres (ligand &amp; elem C)) &amp; !elem H &amp; !resn Y01,PC1,LMT)" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
+		<renderer type="ballstick" group="bk_1" name="bk_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="BkBallStick,BkTealCPKColoring,EgLineBk"/>
 		<renderer type="cpk" group="bk_1" name="bk_1cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="BkCPK,BkIonHSCPaint,EgLineBk"/>
 		<renderer type="*selection" group=""/>
 		<renderer type="disorder" group="" name="dots" target="bk_1cartoon" style="BkDisorder,DefaultHSCPaint,EgLineBk"/>

@@ -198,16 +198,19 @@
 		<renderer type="ballstick" group="" name="lig" sel="((chain A and resid 1203 and resn SPM) and !elem H)" style="AtLigandBallStick,AtLigandCPKColoring,EgLineAtSite"/>
 		<renderer type="*namelabel" color="#000000" font_size="14" font_weight="bold" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
 			<label aid="A.962.OD2" format="Asp962"/>
-			<label aid="A.458.CG" format="Asp458"/>
+			<label aid="A.458.OD2" format="Asp458"/>
 			<label aid="A.955.OD2" format="Asp955"/>
 			<label aid="A.250.NE2" format="His250"/>
 			<label aid="A.246.CH2" format="Trp246"/>
-			<label aid="A.958.CZ" format="Phe958"/>
-			<label aid="A.462.CG1" format="Val462"/>
-			<label aid="A.249.OD1" format="Asp249"/>
-			<label aid="A.455.CD" format="Arg455"/>
+			<label aid="A.958.CG" format="Phe958"/>
+			<label aid="A.462.CG2" format="Val462"/>
+			<label aid="A.249.OD2" format="Asp249"/>
+			<label aid="A.455.NH1" format="Arg455"/>
 			<label aid="A.461.CG2" format="Thr461"/>
 			<label aid="A.251.OH" format="Tyr251"/>
+		</renderer>
+		<renderer type="*namelabel" color="#000000" font_size="14" font_weight="bold" group="" label_on_top="true" maxlabel="51" name="ligl" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
+			<label aid="A.1203.N1" format="SPM"/>
 		</renderer>
 		<renderer type="atomintr" group="" name="hb" style="AtAtomIntr">
 			<line aid1="A.458.OD1" aid2="A.1203.N5"/>
@@ -217,7 +220,7 @@
 	<object type="DensityMap" name="em" src="datachunk:00001" srctype="qdfmap">
 		<renderer type="contour" bndry_molname="m" bndry_sel="(chain A and resid 1203 and resn SPM)" center="(134.16,156.799,126.483)" group="" name="mesh" region_mode="full" siglevel="35.356185" style="AtContour"/>
 	</object>
-	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.26671,0.917601,0.03482,0.29268)" slab="18" stereoDist="1" stereoMode="none" zoom="24"/>
+	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.853701,0.40996,0.21707,0.23666)" slab="20" stereoDist="1" stereoMode="none" zoom="24"/>
 </scene>
 
 ========== End of XML ==========

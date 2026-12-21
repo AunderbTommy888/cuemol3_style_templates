@@ -191,7 +191,7 @@
 		<renderer type="*group" group="" name="nsvivid_1"/>
 		<renderer type="cartoon" group="nsvivid_1" name="nsvivid_1cartoon" sel="protein" style="NsThinCartoon,DefaultHSCPaint"/>
 		<renderer type="nucl" group="nsvivid_1" name="nsvivid_1nucl" sel="nucleic" style="NsLadderNucl"/>
-		<renderer type="ballstick" group="nsvivid_1" name="nsvivid_1ballstick" sel="(ligand &amp; (byres (ligand &amp; elem C)) &amp; !elem H &amp; !resn Y01,PC1,LMT)" style="NsBallStick,DefaultCPKColoring"/>
+		<renderer type="ballstick" group="nsvivid_1" name="nsvivid_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="NsBallStick,DefaultCPKColoring"/>
 		<renderer type="cpk" group="nsvivid_1" name="nsvivid_1cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="DefaultCPK,DefaultCPKColoring"/>
 		<renderer type="*selection" group=""/>
 		<renderer type="disorder" group="" name="dots" target="nsvivid_1cartoon" style="NsDisorder,DefaultHSCPaint"/>

@@ -255,27 +255,27 @@
 		<renderer type="ballstick" group="bksite_1" name="bksite_1ballstick" sel="(((chain A and resid 1203 and resn SPM) or (chain A and resid 246,249,250,251,455,458,461,462,955,958,962 and !(name C,O or (name N and !resn PRO)))) and !elem H)" style="BkBallStick,BkSiteHSCPaint,EgLineBkSite"/>
 		<renderer type="cpk" group="bksite_1" name="bksite_1cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="BkCPK,BkIonHSCPaint,EgLineBkSite"/>
 		<renderer type="*selection" group=""/>
+		<renderer type="*namelabel" color="#000000" font_size="14" font_weight="bold" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
+			<label aid="A.246.CH2" format="Trp246"/>
+			<label aid="A.249.OD2" format="Asp249"/>
+			<label aid="A.250.CE1" format="His250"/>
+			<label aid="A.251.OH" format="Tyr251"/>
+			<label aid="A.455.NH2" format="Arg455"/>
+			<label aid="A.458.OD2" format="Asp458"/>
+			<label aid="A.461.OG1" format="Thr461"/>
+			<label aid="A.462.CG2" format="Val462"/>
+			<label aid="A.955.OD2" format="Asp955"/>
+			<label aid="A.958.CZ" format="Phe958"/>
+			<label aid="A.962.OD1" format="Asp962"/>
+		</renderer>
 		<renderer type="atomintr" group="" name="hb" style="BkAtomIntr">
 			<line aid1="A.458.OD1" aid2="A.1203.N5"/>
 			<line aid1="A.458.OD2" aid2="A.1203.N5"/>
 			<line aid1="A.955.OD1" aid2="A.1203.N10"/>
 			<line aid1="A.962.OD2" aid2="A.1203.N1"/>
 		</renderer>
-		<renderer type="*namelabel" color="#000000" font_size="14" font_weight="bold" group="" label_on_top="true" maxlabel="61" name="lab" outline_color="#FFFFFF" outline_width="2.5" style="DefaultLabel">
-			<label aid="A.246.CZ2" format="Trp246"/>
-			<label aid="A.249.OD2" format="Asp249"/>
-			<label aid="A.250.NE2" format="His250"/>
-			<label aid="A.251.CE2" format="Tyr251"/>
-			<label aid="A.455.CD" format="Arg455"/>
-			<label aid="A.458.OD2" format="Asp458"/>
-			<label aid="A.461.OG1" format="Thr461"/>
-			<label aid="A.462.CG2" format="Val462"/>
-			<label aid="A.955.CG" format="Asp955"/>
-			<label aid="A.958.CZ" format="Phe958"/>
-			<label aid="A.962.OD2" format="Asp962"/>
-		</renderer>
 	</object>
-	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(-0.417028,-0.534288,0.731067,0.07852)" slab="40" stereoDist="1" stereoMode="none" zoom="24"/>
+	<camera center="(134.16,156.799,126.483)" centerMark="crosshair" distance="200" name="__current" perspec="false" rotation="(0.676628,-0.03941,-0.480148,0.556848)" slab="40" stereoDist="1" stereoMode="none" zoom="24"/>
 </scene>
 
 ========== End of XML ==========

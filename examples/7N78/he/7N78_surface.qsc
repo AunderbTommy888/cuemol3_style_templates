@@ -33,6 +33,7 @@
 		<style id="EgLineHeSite" type="renderer" desc="Edge line (HE close-up)" egtype="edges" eglinew="0.06" egcolor="#000000"/>
 		<style id="HeAtomIntr" type="renderer" desc="HE H-bond (black)" color="#000000" mode="fancy" showlabel="false" width="0.07" stipple0="0.25" stipple1="0.25" detail="10"/>
 		<style id="HeBallStick" type="renderer" desc="HE stick" bondw="0.25" sphr="0.25" detail="16" ring="false"/>
+		<style id="HeCPK" type="renderer" desc="HE ball" detail="16"/>
 		<style id="HeCPKColoring" type="renderer" desc="HE, molecule&apos;s carbon">
 			<coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FF8000"/>
 <![CDATA[
@@ -41,6 +42,16 @@
 		<style id="HeContour" type="renderer" desc="HE map mesh (blue-violet)" color="#7B68EE" width="1.5" material="nolighting" use_abslevel="true" bndry_rng="2.5" lod="step1"/>
 		<style id="HeDisorder" type="renderer" desc="HE dots" detail="10" width="0.35" dotsep="1.3"/>
 		<style id="HeDistAtomIntr" type="renderer" desc="HE distance (magenta)" color="#EB0296" mode="fancy" showlabel="true" width="0.07" stipple0="0.25" stipple1="0.25" detail="10"/>
+		<style id="HeIsoSurf" type="renderer" desc="HE map surface (molecule&apos;s colours)" colormode="molecule" defaultcolor="$molcol" use_abslevel="true" bndry_rng="3">
+			<coloring type="SolidColoring"/>
+<![CDATA[
+    
+  ]]></style>
+		<style id="HeLigandCPKColoring" type="renderer" desc="HE ligand, molecule&apos;s carbon">
+			<coloring type="CPKColoring" col_H="#FFFFFF" col_C="$molcol" col_N="#0038FF" col_O="#FF0000" col_S="#FFFF00" col_P="#FF8000" col_X="#1FF01F"/>
+<![CDATA[
+    
+  ]]></style>
 		<style id="HeNucl" type="renderer" desc="HE" axialdetail="12" defaultcolor="$molcol" base_type="basepair" base_size="0.4" base_thick="0.4" base_detail="8" show_basepair="true">
 			<section type="elliptical" width="0.5" tuber="1"/>
 <![CDATA[
@@ -49,7 +60,7 @@
 		<style id="HeRendPreset" type="MolCoord-rendpreset" desc="HE: overall">
 			<renderer type="ribbon" sel="protein" style="HeRibbon,DefaultHSCPaint,EgLineHe"/>
 			<renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
-			<renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeThickBallStick,HeCPKColoring,EgLineHe"/>
+			<renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeThickBallStick,HeLigandCPKColoring,EgLineHe"/>
 			<renderer type="cpk" sel="ligand&amp;!(byres (ligand&amp;elem C))" style="HeSmallCPK,HeCPKColoring,EgLineHe"/>
 <![CDATA[
     
@@ -57,6 +68,7 @@
     
     
   ]]></style>
+		<style id="HeRestIsoSurf" type="renderer" desc="HE map surface (grey)" color="#C8C8C8" use_abslevel="true"/>
 		<style id="HeRibbon" type="renderer" desc="HE" axialdetail="12" smoothcolor="true" helix_usebackcol="false">
 			<helix type="rectangle" tuber="5" width="0.3"/>
 			<helixhead type="smooth"/>
@@ -89,7 +101,7 @@
 		<style id="HeSurfRendPreset" type="MolCoord-rendpreset" desc="HE: surface">
 			<renderer type="dsurface" sel="protein" style="DefaultHSCPaint"/>
 			<renderer type="nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
-			<renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeBallStick,HeCPKColoring,EgLineHe"/>
+			<renderer type="ballstick" sel="ligand&amp;(byres (ligand&amp;elem C))&amp;!elem H" style="HeBallStick,HeLigandCPKColoring,EgLineHe"/>
 <![CDATA[
     
     
@@ -125,7 +137,7 @@
 		<renderer type="*group" group="" name="hesurf_1"/>
 		<renderer type="dsurface" group="hesurf_1" name="hesurf_1dsurface" sel="protein" style="DefaultHSCPaint"/>
 		<renderer type="nucl" group="hesurf_1" name="hesurf_1nucl" sel="nucleic" style="HeNucl,EgLineHe"/>
-		<renderer type="ballstick" group="hesurf_1" name="hesurf_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="HeBallStick,HeCPKColoring,EgLineHe"/>
+		<renderer type="ballstick" group="hesurf_1" name="hesurf_1ballstick" sel="(ligand &amp; !elem H &amp; (byres (ligand &amp; elem C)) &amp; !resn Y01,PC1,LMT)" style="HeBallStick,HeLigandCPKColoring,EgLineHe"/>
 		<renderer type="*selection" group=""/>
 	</object>
 	<camera center="(149.547,143.75,164.738)" centerMark="crosshair" distance="239.934193" name="__current" perspec="false" rotation="(0.61243,0.49173,0.59458,0.17206)" slab="479.868387" stereoDist="1" stereoMode="none" zoom="139.8"/>
