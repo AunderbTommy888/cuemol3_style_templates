@@ -1042,16 +1042,15 @@ def main():
                 if (d < 3.3).sum() >= 2:
                     waters.append((np.linalg.norm(pts - p, axis=1).min(), ch, num, res))
         waters = [f'(chain {ch} and resid {num} and {ac.resn([res])})' for _, ch, num, res in sorted(waters)[:6]]
+    partner = '(' + ' or '.join(sel[1:]) + ') and !elem H' if sel[1:] else 'none'  # the residue atoms drawn
     if cu.side_chains_only:  # the ligand thin, on a renderer of its own; hydrogen bonds to the side chains drawn
-        partner = '(' + ' or '.join(sel[1:]) + ') and !elem H' if sel[1:] else 'none'
         extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel[1:]) or "none"}) and !elem H)"',
                  f'create_renderer m, ballstick, lig, "(({here}) and !elem H)"', f'set_renderer_styles m/lig, {cu.ligand_style}']
         hbonds.append([f'analyze_interactions m, "{here}", {cu.hbond_cutoff}, null, null, null, hb, null, "({partner})"', f'set_renderer_styles m/hb, {hb}'])
     else:
-        partner = 'protein'
         extra = [f'set_renderer_selection m/{g}ballstick, "(({" or ".join(sel)}) and !elem H)"']
         hbonds.append([f'analyze_interactions m, "{here}", {cu.hbond_cutoff}, null, null, null, hb, null, protein', f'set_renderer_styles m/hb, {hb}'])
-    if waters:  # the waters as small balls, and their hydrogen bonds
+    if waters:  # the waters as small balls, and their hydrogen bonds to the ligand, the residues drawn and each other
         ws = ' or '.join(waters)
         extra += [f'create_renderer m, cpk, wat, "({ws})"', f'set_renderer_styles m/wat, {cu.waters}']
         hbonds.append([f'analyze_interactions m, "({ws})", 3.3, null, null, null, hbw, null, "(({here}) or ({partner}) or ({ws}))"',
